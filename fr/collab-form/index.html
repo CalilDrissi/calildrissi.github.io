@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Formulaire d'Offre de Travail — Khalil Drissi</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+  :root{
+    --ink:#1a1a2e; --accent:#2d4a7c; --accent-soft:#cdd7e8;
+    --soft:#6b7280; --line:#d6dbe3; --field:#f4f6fa; --white:#fff;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:#e9edf3; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; padding:28px 16px;
+  }
+  .sheet{
+    max-width:820px; margin:0 auto; background:var(--white);
+    box-shadow:0 8px 30px rgba(26,26,46,.10); border-radius:10px; overflow:hidden;
+  }
+  header{ background:var(--accent); color:var(--white); padding:24px 38px;
+    display:flex; align-items:flex-start; justify-content:space-between; gap:18px; flex-wrap:wrap; }
+  header h1{ margin:0; font-size:25px; font-weight:700; letter-spacing:.2px; }
+  header p{ margin:5px 0 0; font-size:12.5px; color:var(--accent-soft); line-height:1.45; }
+  .home-btn{
+    flex-shrink:0; display:inline-flex; align-items:center; gap:7px;
+    background:#fff; color:var(--accent); font-size:14px; font-weight:700;
+    padding:11px 20px; border-radius:8px; text-decoration:none; white-space:nowrap;
+    box-shadow:0 2px 8px rgba(0,0,0,.12); transition:transform .12s, opacity .15s;
+  }
+  .home-btn:hover{ opacity:.92; transform:translateY(-1px); }
+  .body{ padding:26px 38px 34px; }
+  .section{ margin-top:22px; }
+  .section:first-child{ margin-top:4px; }
+  .section h2{
+    display:flex; align-items:center; gap:9px;
+    font-size:11px; font-weight:700; letter-spacing:.9px; text-transform:uppercase;
+    margin:0 0 12px; color:var(--ink);
+  }
+  .section h2::before{ content:""; width:3px; height:13px; background:var(--accent); border-radius:2px; }
+  .section h2 small{ font-weight:500; letter-spacing:.4px; color:var(--soft); text-transform:none; font-size:11px; }
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px 20px; }
+  .grid.thirds{ grid-template-columns:1fr 1fr 1fr; }
+  .full{ grid-column:1 / -1; }
+  label{ display:block; font-size:9px; letter-spacing:.6px; text-transform:uppercase; color:var(--soft); margin-bottom:5px; }
+  input[type=text], input[type=email], textarea{
+    width:100%; border:1px solid var(--line); background:var(--field); border-radius:5px;
+    padding:8px 10px; font-size:13.5px; color:var(--ink); font-family:inherit; resize:vertical;
+  }
+  input:focus, textarea:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 2px rgba(45,74,124,.12); background:#fff; }
+  textarea{ min-height:52px; }
+  .types{ display:flex; flex-wrap:wrap; gap:10px; }
+  .types label.opt{
+    display:flex; align-items:center; gap:8px; flex:1 1 160px;
+    border:1px solid var(--line); border-radius:6px; padding:10px 12px;
+    font-size:13.5px; letter-spacing:0; text-transform:none; color:var(--ink);
+    cursor:pointer; margin:0; transition:border-color .15s, background .15s;
+  }
+  .types label.opt:hover{ border-color:var(--accent); }
+  .types input{ accent-color:var(--accent); width:15px; height:15px; }
+  .types input:checked + span{ font-weight:600; }
+  .types label.opt:has(input:checked){ border-color:var(--accent); background:#f2f6fc; }
+  .footer-note{ margin-top:24px; padding-top:14px; border-top:1px solid var(--line);
+    font-size:11px; font-style:italic; color:var(--soft); }
+  .actions{ max-width:820px; margin:18px auto 0; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .actions .pdf-link{ font-size:12px; color:var(--soft); }
+  .actions .pdf-link a{ color:var(--accent); text-decoration:none; }
+  .actions .pdf-link a:hover{ text-decoration:underline; }
+  .actions button{
+    font:inherit; font-size:13px; font-weight:600; color:#fff; background:var(--accent);
+    border:0; border-radius:7px; padding:11px 22px; cursor:pointer; transition:opacity .15s;
+  }
+  .actions button:hover{ opacity:.9; }
+  .actions button:disabled{ opacity:.5; cursor:not-allowed; }
+  .status{ max-width:820px; margin:10px auto 0; font-size:13px; text-align:right; min-height:18px; }
+  .status.success{ color:#1f8a4c; }
+  .status.error{ color:#c0392b; }
+  .status.sending{ color:var(--soft); }
+
+  .req{ color:#c0392b; font-weight:700; }
+  .legend{ font-size:11px; color:var(--soft); margin-top:16px; }
+  input.invalid, textarea.invalid{ border-color:#c0392b !important; box-shadow:0 0 0 2px rgba(192,57,43,.14) !important; background:#fff !important; }
+  .types.invalid{ outline:2px solid rgba(192,57,43,.4); outline-offset:5px; border-radius:8px; }
+  .success-card{ display:none; max-width:820px; margin:0 auto; background:var(--white); border:1px solid var(--line);
+    border-radius:10px; box-shadow:0 8px 30px rgba(26,26,46,.10); padding:52px 38px; text-align:center; }
+  .success-card .check{ width:66px; height:66px; border-radius:50%; background:#e8f7ee; color:#1f8a4c;
+    display:flex; align-items:center; justify-content:center; font-size:36px; margin:0 auto 18px; }
+  .success-card h2{ margin:0 0 10px; font-size:23px; color:var(--ink); }
+  .success-card p{ margin:0 auto 22px; font-size:14px; color:var(--soft); max-width:470px; line-height:1.55; }
+  .success-card a.home{ display:inline-block; background:var(--accent); color:#fff; text-decoration:none;
+    font-size:13px; font-weight:600; padding:12px 24px; border-radius:8px; }
+
+  @media (max-width:620px){
+    .grid, .grid.thirds{ grid-template-columns:1fr; }
+    .body, header{ padding-left:22px; padding-right:22px; }
+    header{ flex-direction:column; }
+    .home-btn{ width:100%; justify-content:center; order:-1; font-size:15px; padding:13px; }
+    .actions{ justify-content:center; }
+  }
+</style>
+</head>
+<body>
+
+  <form id="intakeForm" class="sheet" novalidate>
+    <header>
+      <div class="header-text">
+        <h1>Formulaire d'Offre de Travail</h1>
+        <p>Veuillez remplir ce formulaire pour que je puisse évaluer votre proposition avec précision.<br>
+           Indiquez clairement tous les montants, avec la devise et la période.</p>
+      </div>
+      <a class="home-btn" href="https://khalildrissi.com/fr">&#8592; khalildrissi.com</a>
+    </header>
+
+    <div class="body">
+
+      <div class="section">
+        <h2>Détails de l'entreprise / client</h2>
+        <div class="grid">
+          <div><label>Nom de l'entreprise <span class="req">*</span></label><input type="text" id="company_name"></div>
+          <div><label>Année de création / ancienneté</label><input type="text" id="company_age"></div>
+          <div><label>Site web</label><input type="text" id="website"></div>
+          <div><label>Localisation / pays</label><input type="text" id="location"></div>
+          <div><label>Personne de contact &amp; rôle <span class="req">*</span></label><input type="text" id="contact"></div>
+          <div><label>E-mail <span class="req">*</span></label><input type="email" id="email"></div>
+          <div class="full"><label>Brève description de l'entreprise (activité, taille d'équipe, secteur)</label>
+            <textarea id="company_desc"></textarea></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Type d'engagement <span class="req">*</span> <small>— cochez une case</small></h2>
+        <div class="types">
+          <label class="opt"><input type="radio" name="engagement" value="Temps plein"><span>Temps plein</span></label>
+          <label class="opt"><input type="radio" name="engagement" value="Temps partiel"><span>Temps partiel</span></label>
+          <label class="opt"><input type="radio" name="engagement" value="Conseil"><span>Conseil</span></label>
+          <label class="opt"><input type="radio" name="engagement" value="À la mission"><span>À la mission</span></label>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Rémunération <small>— précisez devise + période</small></h2>
+        <div class="grid">
+          <div><label>Salaire mensuel (temps plein / partiel)</label><input type="text" id="comp_salary"></div>
+          <div><label>Tarif horaire / journalier (conseil)</label><input type="text" id="comp_rate"></div>
+          <div><label>Budget total du projet (à la mission)</label><input type="text" id="comp_budget"></div>
+          <div><label>Conditions / échéancier de paiement</label><input type="text" id="comp_terms"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Périmètre &amp; attentes</h2>
+        <div class="grid">
+          <div class="full"><label>Description du rôle / projet &amp; responsabilités clés <span class="req">*</span></label>
+            <textarea id="scope_desc"></textarea></div>
+        </div>
+        <div class="grid thirds" style="margin-top:14px;">
+          <div><label>Date de début</label><input type="text" id="start_date"></div>
+          <div><label>Durée / engagement</label><input type="text" id="duration"></div>
+          <div><label>Heures par semaine</label><input type="text" id="hours"></div>
+        </div>
+        <div class="grid" style="margin-top:14px;">
+          <div class="full"><label>Notes supplémentaires (télétravail/sur site, outils, délais, autres)</label>
+            <textarea id="notes"></textarea></div>
+        </div>
+      </div>
+
+      <p class="legend"><span class="req">*</span> Champs obligatoires</p>
+      <p class="footer-note">Soumettre ce formulaire constitue une proposition, et non un accord contraignant.
+         Les conditions finales sont confirmées dans un contrat signé séparé.</p>
+
+    </div>
+  </form>
+
+  <div class="success-card" id="successCard">
+    <div class="check">&#10003;</div>
+    <h2>Proposition reçue</h2>
+    <p>Merci. Votre proposition a bien été reçue. Je l'examinerai et vous répondrai sous 24 heures.</p>
+    <a class="home" href="https://khalildrissi.com/fr">&#8592; Retour à khalildrissi.com</a>
+  </div>
+
+  <div class="actions">
+    <span class="pdf-link">Vous préférez le papier et le stylo ? <a href="/work-offer-intake-fr.pdf" download>Téléchargez le PDF imprimable &#8595;</a> &nbsp;·&nbsp; <a href="/collab-form">English</a></span>
+    <button type="submit" form="intakeForm" id="submitBtn">Envoyer la proposition</button>
+  </div>
+  <div class="status" id="status"></div>
+
+  <script>
+    var form = document.getElementById('intakeForm');
+    var btn = document.getElementById('submitBtn');
+    var statusEl = document.getElementById('status');
+    var successCard = document.getElementById('successCard');
+    var actions = document.querySelector('.actions');
+    function v(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; }
+    function typesEl(){ return document.querySelector('.types'); }
+
+    ['company_name','email','contact','scope_desc'].forEach(function(id){
+      var e = document.getElementById(id);
+      if (e) e.addEventListener('input', function(){ e.classList.remove('invalid'); });
+    });
+    document.querySelectorAll('input[name="engagement"]').forEach(function(r){
+      r.addEventListener('change', function(){ typesEl().classList.remove('invalid'); });
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      document.querySelectorAll('.invalid').forEach(function(el){ el.classList.remove('invalid'); });
+      typesEl().classList.remove('invalid');
+
+      var company = v('company_name'), email = v('email'), contact = v('contact'), scope = v('scope_desc');
+      var engEl = document.querySelector('input[name="engagement"]:checked');
+      var eng = engEl ? engEl.value : '';
+      var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+      var bad = [];
+      if (!company) bad.push('company_name');
+      if (!email || !emailOk) bad.push('email');
+      if (!contact) bad.push('contact');
+      if (!scope) bad.push('scope_desc');
+      var engMissing = !engEl;
+
+      if (bad.length || engMissing) {
+        bad.forEach(function(id){ var el = document.getElementById(id); if (el) el.classList.add('invalid'); });
+        if (engMissing) typesEl().classList.add('invalid');
+        statusEl.textContent = (email && !emailOk)
+          ? "Veuillez saisir un e-mail valide et remplir tous les champs obligatoires (*)."
+          : "Veuillez remplir tous les champs obligatoires marqués d'un *.";
+        statusEl.className = 'status error';
+        var firstEl = bad.length ? document.getElementById(bad[0]) : typesEl();
+        if (firstEl) firstEl.scrollIntoView({ behavior:'smooth', block:'center' });
+        return;
+      }
+
+      btn.disabled = true; btn.textContent = 'Envoi...';
+      statusEl.textContent = ''; statusEl.className = 'status sending';
+
+      var lines = [
+        'ENTREPRISE / CLIENT',
+        'Entreprise : ' + company + (v('company_age') ? '  (création/ancienneté : ' + v('company_age') + ')' : ''),
+        'Site web : ' + (v('website') || '-'),
+        'Localisation : ' + (v('location') || '-'),
+        'Contact : ' + (contact || '-'),
+        'Description : ' + (v('company_desc') || '-'),
+        '',
+        "TYPE D'ENGAGEMENT : " + eng,
+        '',
+        'RÉMUNÉRATION',
+        'Salaire mensuel : ' + (v('comp_salary') || '-'),
+        'Tarif horaire / journalier : ' + (v('comp_rate') || '-'),
+        'Budget total du projet : ' + (v('comp_budget') || '-'),
+        'Conditions de paiement : ' + (v('comp_terms') || '-'),
+        '',
+        'PÉRIMÈTRE & ATTENTES',
+        'Rôle / description : ' + (v('scope_desc') || '-'),
+        'Date de début : ' + (v('start_date') || '-'),
+        'Durée : ' + (v('duration') || '-'),
+        'Heures par semaine : ' + (v('hours') || '-'),
+        'Notes : ' + (v('notes') || '-')
+      ];
+
+      var body = new FormData();
+      body.append('type', 'work-offer');
+      body.append('name', contact || company);
+      body.append('email', email);
+      body.append('company', company);
+      body.append('message', lines.join('\n'));
+
+      fetch('/api/message', { method: 'POST', body: body })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d.success) {
+            form.style.display = 'none';
+            if (actions) actions.style.display = 'none';
+            statusEl.style.display = 'none';
+            successCard.style.display = 'block';
+            successCard.scrollIntoView({ behavior:'smooth', block:'center' });
+          } else {
+            statusEl.textContent = (d.error || 'Une erreur est survenue') + '. Écrivez à portfolio@cms.drissi.xyz.';
+            statusEl.className = 'status error';
+            btn.disabled = false; btn.textContent = 'Envoyer la proposition';
+          }
+        })
+        .catch(function () {
+          statusEl.textContent = 'Erreur réseau. Écrivez à portfolio@cms.drissi.xyz.';
+          statusEl.className = 'status error';
+          btn.disabled = false; btn.textContent = 'Envoyer la proposition';
+        });
+    });
+  </script>
+</body>
+</html>

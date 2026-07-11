@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <title>VR UX design principles — Khalil Drissi</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="description" content="Locomotion, motion sickness, and interaction design in VR. Hard-won rules for building experiences people can actually use without taking the headset off five minutes in." />
+  <meta property="og:image" content="https://cms.drissi.xyz/wp-content/uploads/2026/06/blog-person-using-vr-11.jpg" />
+  <meta property="og:title" content="VR UX design principles" />
+  <meta property="og:description" content="Locomotion, motion sickness, and interaction design in VR. Hard-won rules for building experiences people can actually use without taking the headset off five minutes in." />
+  <meta property="og:type" content="article" />
+  <link rel="canonical" href="https://khalildrissi.com/blog/vr-ux-design-principles/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0e0e0e; --fg: #ffffff; --fg-dim: rgba(255,255,255,0.7);
+      --fg-faint: rgba(255,255,255,0.30); --accent: #7c4dff;
+      --mono: 'DM Mono', monospace; --sans: 'Inter', sans-serif; --display: 'Space Grotesk', sans-serif;
+    }
+    html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--fg); font-family: var(--mono); font-size: 13px; line-height: 1.7; }
+    a { color: var(--accent); }
+    img { display: block; max-width: 100%; }
+    .post-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 20px 40px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 12px;
+    }
+    .post-header a { color: var(--fg-dim); text-decoration: none; }
+    .post-header a:hover { color: #fff; }
+    .post-hero-wrap {
+      position: relative; width: 100%; min-height: 340px; max-height: 520px;
+      display: flex; align-items: flex-end; overflow: hidden;
+    }
+    .post-hero-wrap img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; z-index: 0;
+    }
+    .post-hero-wrap::after {
+      content: ''; position: absolute; inset: 0; z-index: 1;
+      background: linear-gradient(0deg, var(--bg) 0%, rgba(10,10,10,0.88) 40%, rgba(10,10,10,0.5) 70%, rgba(10,10,10,0.25) 100%);
+    }
+    .post-hero-content {
+      position: relative; z-index: 2; max-width: 720px;
+      padding: 0 40px 40px; width: 100%;
+      margin: 0 auto;
+    }
+    .post-hero-wrap .post-date {
+      font-size: 11px; color: rgba(255,255,255,0.72); text-transform: uppercase;
+      letter-spacing: 0.06em; font-family: var(--mono); margin-bottom: 12px; display: block;
+    }
+    .post-hero-wrap .post-title {
+      font-family: var(--display); font-size: clamp(28px, 5vw, 44px); font-weight: 400;
+      margin-bottom: 16px; line-height: 1.15; letter-spacing: -0.02em; color: #fff;
+      text-shadow: 0 1px 8px rgba(0,0,0,0.4);
+    }
+    .post-hero-wrap .post-meta-bottom {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0;
+    }
+    .post-no-hero { padding-top: 40px; }
+    .post-no-hero .post-date {
+      font-size: 11px; color: var(--fg-dim); text-transform: uppercase;
+      letter-spacing: 0.06em; font-family: var(--mono); margin-bottom: 12px; display: block;
+    }
+    .post-no-hero .post-title {
+      font-family: var(--display); font-size: clamp(28px, 5vw, 44px); font-weight: 400;
+      margin-bottom: 16px; line-height: 1.15; letter-spacing: -0.02em;
+    }
+    .post-no-hero .post-meta-bottom {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 36px;
+    }
+    .post-container { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+    .post-category { font-size: 11px; color: var(--accent); font-family: var(--mono); letter-spacing: 0.02em; }
+    .post-meta-sep { font-size: 10px; color: rgba(255,255,255,0.25); }
+    .post-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+    .post-tags span {
+      font-size: 10px; padding: 2px 8px; border-radius: 20px;
+      color: rgba(255,255,255,0.65); background: rgba(255,255,255,0.12);
+      letter-spacing: 0.01em; font-family: var(--mono);
+    }
+    .post-body h2 { font-family: var(--display); font-size: 24px; font-weight: 300; margin: 32px 0 12px; letter-spacing: -0.01em; }
+    .post-body h3 { font-size: 14px; font-weight: 500; margin: 24px 0 8px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .post-body p { color: var(--fg-dim); margin-bottom: 16px; }
+    .post-body ul, .post-body ol { color: var(--fg-dim); margin: 0 0 16px 20px; }
+    .post-body li { margin-bottom: 6px; }
+    .post-body strong { color: var(--fg); }
+    .post-body pre {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px; padding: 16px; overflow-x: auto; margin: 16px 0; font-size: 12px;
+    }
+    .post-body code { font-family: var(--mono); font-size: 12px; }
+    .post-body img { border-radius: 8px; margin: 20px 0; }
+
+    /* Download buttons */
+    .formation-downloads { margin: 32px 0; padding: 24px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; }
+    .formation-downloads h2 { margin-top: 0 !important; }
+    .download-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+    .download-btn {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 24px; border-radius: 6px;
+      background: rgba(124,77,255,0.12); border: 1px solid rgba(124,77,255,0.3);
+      color: #fff; font-family: var(--mono); font-size: 13px; font-weight: 500;
+      text-decoration: none; transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      letter-spacing: 0.01em;
+    }
+    .download-btn:hover { background: rgba(124,77,255,0.22); border-color: rgba(124,77,255,0.5); transform: translateY(-1px); }
+    .download-btn svg { flex-shrink: 0; opacity: 0.8; }
+
+    /* ---- Listen (TTS) ---- */
+    .listen-bar {
+      max-width: 720px; margin: 0 auto; padding: 0 20px;
+    }
+    .listen-player {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; padding: 10px 16px; margin-bottom: 4px;
+    }
+    .listen-btn {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--accent); border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: opacity 0.2s;
+    }
+    .listen-btn:hover { opacity: 0.85; }
+    .listen-btn svg { width: 14px; height: 14px; fill: #fff; }
+    .listen-info { flex: 1; min-width: 0; }
+    .listen-title {
+      font-size: 11px; font-family: var(--mono); color: var(--fg-dim);
+      letter-spacing: 0.03em; text-transform: uppercase; margin-bottom: 3px;
+    }
+    .listen-progress-wrap {
+      width: 100%; height: 3px; background: rgba(255,255,255,0.1);
+      border-radius: 2px; overflow: hidden; cursor: pointer;
+    }
+    .listen-progress {
+      height: 100%; width: 0%; background: var(--accent);
+      border-radius: 2px; transition: width 0.3s linear;
+    }
+    .listen-time {
+      font-size: 11px; font-family: var(--mono); color: var(--fg-faint);
+      flex-shrink: 0; font-variant-numeric: tabular-nums;
+    }
+    .listen-speed {
+      font-size: 10px; font-family: var(--mono); color: var(--fg-dim);
+      background: rgba(255,255,255,0.08); border: none; cursor: pointer;
+      padding: 3px 8px; border-radius: 4px; transition: background 0.2s;
+    }
+    .listen-speed:hover { background: rgba(255,255,255,0.14); }
+
+    /* ---- TOC ---- */
+    .toc {
+      position: fixed; left: 24px; top: 50%; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 12px; z-index: 100;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    .toc.visible { opacity: 1; pointer-events: auto; }
+    .toc-item {
+      display: flex; align-items: center; gap: 6px; cursor: pointer;
+      text-decoration: none; height: 32px; overflow: visible;
+    }
+    .toc-num {
+      width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.08); color: var(--fg-dim); font-size: 11px;
+      font-family: var(--mono); border-radius: 4px; flex-shrink: 0;
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+    .toc-label {
+      font-size: 11px; font-family: var(--mono); color: var(--fg);
+      white-space: nowrap; max-width: 0; overflow: hidden;
+      transition: max-width 0.3s cubic-bezier(0.25, 0.1, 0.25, 1), padding 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+      padding: 0; background: var(--accent); border-radius: 4px;
+      height: 32px; display: flex; align-items: center;
+    }
+    .toc-label-inner {
+      display: inline-block; white-space: nowrap;
+      transition: transform 0s linear;
+    }
+    .toc-label-inner.scrolling {
+      animation: tocMarquee var(--scroll-dur, 4s) linear infinite;
+    }
+    @keyframes tocMarquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .toc-item:hover .toc-label,
+    .toc-item.peek .toc-label { max-width: 260px; padding: 0 12px; }
+    .toc-item.active .toc-num { background: var(--accent); color: #fff; }
+
+    /* ---- Comments ---- */
+    .comments-section {
+      max-width: 720px; margin: 0 auto; padding: 0 20px 60px;
+    }
+    .comments-header {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--fg-dim); margin-bottom: 24px; padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .comments-header span { color: var(--fg-faint); margin-left: 6px; }
+    .comment {
+      padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .comment-head {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+    }
+    .comment-avatar {
+      width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; color: var(--fg-dim); flex-shrink: 0;
+    }
+    .comment-author { font-size: 12px; color: var(--fg); font-weight: 500; }
+    .comment-date { font-size: 10px; color: var(--fg-faint); }
+    .comment-body { font-size: 12px; color: var(--fg-dim); line-height: 1.6; padding-left: 38px; }
+    .comment-body p { margin-bottom: 8px; }
+    .comment-reply { margin-left: 38px; }
+    .comment-reply-btn {
+      font-size: 10px; color: var(--fg-faint); background: none; border: none;
+      cursor: pointer; font-family: var(--mono); text-transform: uppercase;
+      letter-spacing: 0.06em; padding: 4px 0;
+    }
+    .comment-reply-btn:hover { color: var(--accent); }
+    .comment-children { margin-left: 38px; border-left: 1px solid rgba(255,255,255,0.06); padding-left: 16px; }
+    .comments-empty {
+      font-size: 12px; color: var(--fg-faint); padding: 20px 0; text-align: center;
+    }
+    .comment-form {
+      margin-top: 24px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .comment-form-title {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--fg-dim); margin-bottom: 16px;
+    }
+    .comment-form-row { display: flex; gap: 12px; margin-bottom: 12px; }
+    .comment-form-row input {
+      flex: 1; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 4px; padding: 8px 12px; color: var(--fg); font-family: var(--mono);
+      font-size: 12px; outline: none;
+    }
+    .comment-form-row input:focus { border-color: var(--accent); }
+    .comment-form textarea {
+      width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 4px; padding: 10px 12px; color: var(--fg); font-family: var(--mono);
+      font-size: 12px; outline: none; resize: vertical; min-height: 80px; margin-bottom: 12px;
+    }
+    .comment-form textarea:focus { border-color: var(--accent); }
+    .comment-form button {
+      background: var(--accent); color: #fff; border: none; border-radius: 4px;
+      padding: 8px 20px; font-family: var(--mono); font-size: 11px; cursor: pointer;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      transition: opacity 0.2s;
+    }
+    .comment-form button:hover { opacity: 0.85; }
+    .comment-form button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .comment-form-status {
+      font-size: 11px; margin-top: 8px; min-height: 16px;
+    }
+    .comment-form-status.success { color: #4ade80; }
+    .comment-form-status.error { color: #f87171; }
+
+    /* ---- Post Nav ---- */
+    .post-nav {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 40px; position: relative; gap: 24px;
+    }
+    .post-nav-link {
+      display: flex; align-items: center; gap: 12px;
+      text-decoration: none; color: var(--fg-dim); position: relative;
+      transition: color 0.2s; flex: 1; min-width: 0; max-width: 42%;
+    }
+    .post-nav-link:hover { color: var(--fg); }
+    .post-nav-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .post-nav-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .post-nav-label {
+      font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--fg-dim); font-family: var(--mono);
+    }
+    .post-nav-title {
+      font-size: 13px; font-family: var(--mono); color: var(--fg);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+    }
+    .post-nav-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+      width: 18px; height: 18px; text-decoration: none; flex-shrink: 0;
+    }
+    .post-nav-grid span {
+      background: rgba(255,255,255,0.3); border-radius: 1px;
+      transition: background 0.2s;
+    }
+    .post-nav-grid:hover span { background: var(--accent); }
+    .post-nav-prev { text-align: left; }
+    .post-nav-next { text-align: right; flex-direction: row-reverse; }
+
+    /* Preview card on hover */
+    .post-nav-preview {
+      position: absolute; bottom: 100%; margin-bottom: 12px;
+      width: 280px; background: #1a1a1a; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; overflow: hidden; opacity: 0; pointer-events: none;
+      transform: translateY(8px); transition: opacity 0.25s, transform 0.25s;
+      z-index: 10;
+    }
+    .post-nav-prev .post-nav-preview { left: 0; }
+    .post-nav-next .post-nav-preview { right: 0; }
+    .post-nav-link:hover .post-nav-preview { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .post-nav-preview img {
+      width: 100%; height: 140px; object-fit: cover;
+    }
+    .post-nav-preview-body { padding: 12px; }
+    .post-nav-preview-title {
+      font-size: 12px; font-family: var(--mono); color: var(--fg);
+      margin-bottom: 4px; line-height: 1.4;
+    }
+    .post-nav-preview-excerpt {
+      font-size: 11px; color: var(--fg-dim); line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    @media (max-width: 900px) {
+      .toc { display: none; }
+    }
+    @media (max-width: 900px) and (min-width: 641px) {
+      .post-nav { padding: 20px; }
+      .post-nav-title { font-size: 12px; }
+      .post-nav-preview { display: none; }
+    }
+    @media (max-width: 640px) {
+      .post-header { padding: 16px 20px; }
+      .post-hero-wrap { min-height: 280px; }
+      .post-hero-content { padding: 0 20px 28px; }
+      .post-container { padding: 24px 16px 60px; }
+      .post-nav { padding: 20px 16px; flex-wrap: wrap; gap: 16px; }
+      .post-nav-link { flex: 1 1 100%; max-width: 100%; }
+      .post-nav-next { flex-direction: row; text-align: left; }
+      .post-nav-next .post-nav-info { text-align: right; }
+      .post-nav-grid { order: -1; margin: 0 auto; }
+      .post-nav-preview { display: none; }
+      .comment-form-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="post-header">
+    <a href="/blog/">&larr; Back to blog</a>
+    <a href="/">Khalil Drissi</a>
+  </header>
+  
+  <div class="post-hero-wrap">
+    <img src="https://cms.drissi.xyz/wp-content/uploads/2026/06/blog-person-using-vr-11.jpg" alt="" />
+    <div class="post-hero-content">
+      <span class="post-date">October 18, 2025</span>
+      <h1 class="post-title">VR UX design principles</h1>
+      <div class="post-meta-bottom">
+        <span class="post-category">VR & XR</span>
+        <span class="post-meta-sep">·</span>
+        <div class="post-tags"><span>comfort</span><span>locomotion</span><span>UX</span><span>vr</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="listen-bar">
+    <div class="listen-player" id="listenPlayer">
+      <button class="listen-btn" id="listenBtn" aria-label="Listen to article">
+        <svg viewBox="0 0 24 24" id="listenIcon"><polygon points="6,4 20,12 6,20" /></svg>
+      </button>
+      <div class="listen-info">
+        <div class="listen-title">Listen to article</div>
+        <div class="listen-progress-wrap" id="listenProgressWrap">
+          <div class="listen-progress" id="listenProgress"></div>
+        </div>
+      </div>
+      <span class="listen-time" id="listenTime">0:00</span>
+      <button class="listen-speed" id="listenSpeed">1×</button>
+    </div>
+  </div>
+  <article class="post-container">
+    <div class="post-body"><p>I have made people sick with my own software. Not on purpose, but the first locomotion system I built had a smooth acceleration curve that felt great to me and turned a third of my testers green within two minutes. That experience taught me more about VR design than any tutorial. The headset is strapped to someone&#8217;s face and wired into their balance system, so a UX mistake here is not a missed click, it is a person ripping the device off and never coming back.</p>
+<h2>Why VR motion sickness happens</h2>
+<p>Simulator sickness comes from a mismatch between what your eyes report and what your inner ear feels. When you push the thumbstick to move forward, your eyes see motion but your body knows it is sitting still. Your brain interprets that conflict the same way it interprets poison, which is why nausea is the result. Everything in comfort design is about narrowing that gap or hiding it.</p>
+<p>The sensitivity varies wildly between people. Some players can run and strafe smoothly for hours, others get uncomfortable from a slow turn. You cannot design for the iron-stomached minority. You design for the susceptible majority and let the tough crowd opt into more intense options.</p>
+<h2>Locomotion: pick the right tool</h2>
+<p>How you move players around is the single biggest comfort decision you will make. There is no perfect option, only tradeoffs.</p>
+<ul>
+<li>Teleportation is the safest. The player points, blinks to a new spot, and there is no continuous motion to fight the inner ear. It breaks immersion a little and it is awkward for combat, but almost nobody gets sick from it. Make it your default.</li>
+<li>Smooth locomotion, the thumbstick walking that feels natural to gamers, is the most immersive and the most nauseating. If you offer it, make it optional and never the only choice.</li>
+<li>Dash or short-hop movement splits the difference with a fast blink over a short distance.</li>
+<li>Room-scale physical movement, where the player actually walks, is the most comfortable of all because there is no mismatch at all. Design your spaces to fit a real play area when you can.</li>
+</ul>
+<p>The trick most shipped games use is to offer all of these and let players choose in a comfort menu they see before anything else. Respect that not everyone has your tolerance.</p>
+<h2>Turning is sneakier than moving</h2>
+<p>Rotation causes more sickness than translation for a lot of people, and it is easy to overlook. Smooth turning with the thumbstick, where the world rotates continuously around a stationary player, is brutal on sensitive users. The standard fix is snap turning, where the view jumps by a fixed angle like 30 or 45 degrees with each flick of the stick. The instant cut gives the inner ear nothing continuous to disagree with.</p>
+<p>Offer both and let players set the snap angle. I default every project to snap turning now and treat smooth turning as the advanced option, the reverse of what feels intuitive when you are building it.</p>
+<h2>Reduce the visual conflict</h2>
+<p>When you do have continuous motion, you can soften it. A vignette that narrows the field of view during movement is the most effective tool I know. By blacking out the periphery while the player moves, you remove the optical flow at the edges that the brain reads most strongly as motion. It sounds like it would feel restrictive but most people never consciously notice it, and it dramatically expands who can play comfortably.</p>
+<p>Here is the idea in pseudo-code. The vignette intensity scales with how fast the player is moving.</p>
+<pre><code>onUpdate(player):
+    speed = magnitude(player.velocity)
+    target = clamp(remap(speed, 0, maxSpeed, 0, maxVignette), 0, maxVignette)
+    // ease toward the target so the edges fade in smoothly
+    vignette.intensity = lerp(vignette.intensity, target, deltaTime * 8)
+    apply(vignette)</code></pre>
+<p>Other small things help. Keep a stable horizon, avoid moving the camera in ways the player did not initiate, never apply head-bob, and never take camera control away during gameplay. Any motion the player did not cause themselves is a prime sickness trigger.</p>
+<h2>Interaction at human scale</h2>
+<p>Once people can move comfortably, they need to do things, and VR interaction has its own rules. The biggest one is that scale and reach are physical. If a button is too high, a short player literally cannot press it. If your menus float two meters away, nobody can touch them. Design for a seated player and a standing player, and test with people of different heights.</p>
+<ul>
+<li>Make interactive objects obviously grabbable. Highlight them on hover, give them a slight glow or outline, and snap the hand pose to something that looks like a real grip.</li>
+<li>Give feedback through more than one sense. A controller rumble plus a click sound plus a visual change makes a press feel real because the player gets no physical resistance from thin air.</li>
+<li>Put UI on surfaces the player can reach, or attach it to the wrist like a watch, or curve it slightly so the edges are not farther away than the center.</li>
+<li>Respect that there is no haptic floor. Without resistance, people push their hand straight through a virtual table. Design around that instead of fighting it.</li>
+</ul>
+<h2>Comfort is a setting, not a default you guess</h2>
+<p>The thread running through all of this is choice. You do not know your player&#8217;s tolerance, their height, their play space, or whether they are sitting or standing. So you ask, or you provide options and sensible defaults. A good VR comfort menu covers locomotion type, turn style and angle, vignette strength, and a height calibration. Surface it on first launch, not buried three menus deep.</p>
+<p>If you are still setting up your toolchain and have not picked an engine yet, I cover that groundwork in <a href="/blog/getting-started-vr-development/">getting started with VR development</a>. The technical setup and the comfort design feed into each other, because the engine you choose shapes which comfort tools come for free.</p>
+<h2>Test on people who are not you</h2>
+<p>You will build up tolerance as you develop. After a week of testing your own locomotion you will feel nothing, which makes you the worst possible judge of whether it is comfortable. Bring in fresh testers regularly, especially people who have never used VR. Watch their bodies. People lean, they reach, they brace, and they go quiet right before they feel sick. Those signals tell you more than any survey.</p>
+<p>Good VR UX is mostly restraint. Move people gently, give them control, make interaction obvious, and always provide an out. Do that and you build experiences people stay inside for an hour instead of fleeing in five minutes.</p>
+</div>
+  </article>
+
+  <!-- Comments -->
+  <section class="comments-section" id="commentsSection">
+    <div class="comments-header">Comments<span id="commentCount"></span></div>
+    <div id="commentsList"></div>
+    <div class="comment-form" id="commentForm">
+      <div class="comment-form-title">Leave a comment</div>
+      <div class="comment-form-row">
+        <input type="text" id="cmtName" placeholder="Name" />
+        <input type="email" id="cmtEmail" placeholder="Email" />
+      </div>
+      <textarea id="cmtBody" placeholder="Comment"></textarea>
+      <input type="hidden" id="cmtParent" value="0" />
+      <button id="cmtSubmit">Submit</button>
+      <div class="comment-form-status" id="cmtStatus"></div>
+    </div>
+  </section>
+
+  <nav class="post-nav">
+    <a class="post-nav-link post-nav-prev" href="/blog/agentic-ai-cybersecurity/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <div class="post-nav-info">
+        <span class="post-nav-label">PREVIOUS</span>
+        <span class="post-nav-title">Agentic AI in cybersecurity: what autonomous agents actually change</span>
+      </div>
+      <div class="post-nav-preview">
+        <img src="https://cms.drissi.xyz/wp-content/uploads/2026/06/blog-cyber-security-network-technology-0.jpg" alt="" />
+        <div class="post-nav-preview-body">
+          <div class="post-nav-preview-title">Agentic AI in cybersecurity: what autonomous agents actually change</div>
+          <div class="post-nav-preview-excerpt">A grounded look at where autonomous AI agents help defenders, where they help attackers, and how to deploy one without handing over the keys.</div>
+        </div>
+      </div>
+    </a>
+
+    <a class="post-nav-grid" href="/blog/" title="All posts">
+      <span></span><span></span><span></span><span></span>
+    </a>
+
+    <a class="post-nav-link post-nav-next" href="/blog/deploy-static-site-cloudflare-pages/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      <div class="post-nav-info">
+        <span class="post-nav-label">NEXT</span>
+        <span class="post-nav-title">How to deploy a static site to Cloudflare Pages</span>
+      </div>
+      <div class="post-nav-preview">
+        <img src="https://cms.drissi.xyz/wp-content/uploads/2026/06/blog-cloud-server-deployment-0.jpg" alt="" />
+        <div class="post-nav-preview-body">
+          <div class="post-nav-preview-title">How to deploy a static site to Cloudflare Pages</div>
+          <div class="post-nav-preview-excerpt">A practical walkthrough for getting a static site live on Cloudflare Pages, from connecting your repo to wiring up a custom domain and build hooks.</div>
+        </div>
+      </div>
+    </a>
+  </nav>
+
+  <nav class="toc" id="toc"></nav>
+
+  <script>
+  (function() {
+    var SLUG = 'vr-ux-design-principles';
+    var WP_ID = 556;
+    var WP_URL = 'https://cms.drissi.xyz';
+    var I18N = {"comments":"Comments","noComments":"No comments yet.","beFirst":"Be the first to comment.","leave":"Leave a comment","name":"Name","email":"Email","comment":"Comment","submit":"Submit","sending":"Submitting...","success":"Comment submitted! It will appear after moderation.","error":"Error. Please try again.","views":"views","reply":"Reply","ago":"ago"};
+
+    // ---- Listen (self-hosted Kokoro neural TTS — voice.khalildrissi.com) ----
+    (function() {
+      var TTS_URL = 'https://voice.khalildrissi.com/v1/audio/speech';
+      var TTS_MODEL = 'speaches-ai/Kokoro-82M-v1.0-ONNX';
+      var TTS_VOICE = 'bm_george';
+
+      var btn = document.getElementById('listenBtn');
+      var icon = document.getElementById('listenIcon');
+      var progress = document.getElementById('listenProgress');
+      var timeEl = document.getElementById('listenTime');
+      var speedBtn = document.getElementById('listenSpeed');
+      var titleEl = document.querySelector('.listen-title');
+
+      // Extract plain text from article
+      var textContent = '';
+      var body = document.querySelector('.post-body');
+      if (body) {
+        textContent = body.innerText || body.textContent || '';
+        textContent = textContent.replace(/\s+/g, ' ').trim();
+      }
+      if (!textContent) { document.getElementById('listenPlayer').style.display = 'none'; return; }
+
+      // Small sentence-grouped chunks so the FIRST chunk synthesizes in ~1-2s and
+      // playback starts fast; the next chunk is prefetched while one plays.
+      var maxLen = 320;
+      var chunks = [];
+      var sentences = textContent.match(/[^.!?…]+[.!?…]+(\s|$)|.+$/g) || [textContent];
+      var chunk = '';
+      for (var i = 0; i < sentences.length; i++) {
+        var s = sentences[i].trim();
+        if (!s) continue;
+        if ((chunk + ' ' + s).length > maxLen && chunk) { chunks.push(chunk); chunk = s; }
+        else { chunk = chunk ? chunk + ' ' + s : s; }
+      }
+      if (chunk) chunks.push(chunk);
+      var chunkLens = chunks.map(function(c) { return c.length; });
+      var totalLen = chunkLens.reduce(function(a, b) { return a + b; }, 0) || 1;
+
+      // Reading-time estimate (150 wpm) drives the time label.
+      var wordCount = textContent.split(/\s+/).length;
+      var totalEstimate = Math.round((wordCount / 150) * 60);
+
+      var speeds = [1, 1.25, 1.5, 1.75, 2];
+      var speedIdx = 0;
+      var playing = false, paused = false, loading = false;
+      var curIdx = 0, doneLen = 0, generation = 0;
+      var curURL = null;
+      var audio = new Audio();
+      audio.preload = 'auto';
+
+      function fmt(secs) {
+        var m = Math.floor(secs / 60);
+        var s = Math.floor(secs % 60);
+        return m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      timeEl.textContent = fmt(totalEstimate);
+
+      var playPath = '<polygon points="6,4 20,12 6,20" />';
+      var pausePath = '<rect x="5" y="4" width="4" height="16" /><rect x="13" y="4" width="4" height="16" />';
+
+      audio.addEventListener('timeupdate', function() {
+        if (!audio.duration || !isFinite(audio.duration)) return;
+        var frac = audio.currentTime / audio.duration;
+        var pct = Math.min(100, ((doneLen + chunkLens[curIdx] * frac) / totalLen) * 100);
+        progress.style.width = pct + '%';
+        timeEl.textContent = fmt(Math.max(0, totalEstimate * (1 - pct / 100)));
+      });
+
+      audio.addEventListener('ended', function() {
+        doneLen += chunkLens[curIdx];
+        curIdx++;
+        if (curIdx >= chunks.length) { stopSpeech(); return; }
+        playChunk(curIdx);
+      });
+
+      // Cache TTS blobs by chunk index so the NEXT chunk can be prefetched while
+      // the current one plays (gapless, and the first chunk is small = fast start).
+      var blobCache = {};
+      function fetchChunk(idx) {
+        if (idx < 0 || idx >= chunks.length) return null;
+        if (!blobCache[idx]) {
+          blobCache[idx] = fetch(TTS_URL, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: TTS_MODEL, voice: TTS_VOICE, input: chunks[idx], response_format: 'mp3' })
+          }).then(function(r) { if (!r.ok) throw new Error('tts ' + r.status); return r.blob(); });
+        }
+        return blobCache[idx];
+      }
+      function playChunk(idx) {
+        var gen = generation;
+        loading = true;
+        var p = fetchChunk(idx);
+        fetchChunk(idx + 1);        // prefetch the next chunk while this one plays
+        return p.then(function(blob) {
+          if (gen !== generation) return;
+          loading = false;
+          if (curURL) URL.revokeObjectURL(curURL);
+          curURL = URL.createObjectURL(blob);
+          audio.src = curURL;
+          audio.playbackRate = speeds[speedIdx];
+          titleEl.textContent = 'Playing...';
+          return audio.play();
+        }).catch(function() {
+          if (gen !== generation) return;
+          loading = false;
+          titleEl.textContent = 'Playback error';
+          stopSpeech();
+        });
+      }
+
+      function startSpeech() {
+        generation++;
+        playing = true; paused = false;
+        curIdx = 0; doneLen = 0;
+        icon.innerHTML = pausePath;
+        titleEl.textContent = 'Loading...';
+        progress.style.width = '0%';
+        playChunk(0);
+      }
+
+      function stopSpeech() {
+        generation++;
+        playing = false; paused = false; loading = false;
+        audio.pause();
+        audio.removeAttribute('src');
+        if (curURL) { URL.revokeObjectURL(curURL); curURL = null; }
+        icon.innerHTML = playPath;
+        progress.style.width = '0%';
+        timeEl.textContent = fmt(totalEstimate);
+        titleEl.textContent = 'Listen to article';
+      }
+
+      btn.addEventListener('click', function() {
+        if (!playing) {
+          startSpeech();
+        } else if (!paused) {
+          paused = true;
+          if (!loading) audio.pause();
+          icon.innerHTML = playPath;
+          titleEl.textContent = 'Paused';
+        } else {
+          paused = false;
+          icon.innerHTML = pausePath;
+          titleEl.textContent = 'Playing...';
+          if (!loading) audio.play();
+        }
+      });
+
+      speedBtn.addEventListener('click', function() {
+        speedIdx = (speedIdx + 1) % speeds.length;
+        speedBtn.textContent = speeds[speedIdx] + '\u00d7';
+        audio.playbackRate = speeds[speedIdx];
+      });
+
+      // Cleanup on navigate away
+      window.addEventListener('beforeunload', function() { audio.pause(); });
+    })();
+
+    // ---- TOC ----
+    var headings = document.querySelectorAll('.post-body h2');
+    var toc = document.getElementById('toc');
+    if (headings.length >= 2) {
+      headings.forEach(function(h, i) {
+        var id = 'section-' + i;
+        h.id = id;
+        var a = document.createElement('a');
+        a.className = 'toc-item';
+        a.href = '#' + id;
+        a.innerHTML = '<span class="toc-num">' + (i + 1) + '</span>'
+          + '<span class="toc-label"><span class="toc-label-inner">' + h.textContent + '</span></span>';
+        toc.appendChild(a);
+      });
+
+      // --- Label marquee for overflow ---
+      var scrollTimers = new Map();
+      var peekTimer = null;
+
+      function startScroll(inner) {
+        if (scrollTimers.has(inner)) return;
+        var label = inner.parentElement;
+        var t1 = setTimeout(function() {
+          var overflow = inner.scrollWidth / 2 - label.clientWidth;
+          if (overflow <= 5) { scrollTimers.delete(inner); return; }
+          var dur = Math.max(4, inner.scrollWidth / 2 / 25);
+          inner.style.setProperty('--scroll-dur', dur + 's');
+          var t2 = setTimeout(function() {
+            inner.classList.add('scrolling');
+            scrollTimers.set(inner, null);
+          }, 600);
+          scrollTimers.set(inner, t2);
+        }, 550);
+        scrollTimers.set(inner, t1);
+      }
+
+      function stopScroll(inner) {
+        var t = scrollTimers.get(inner);
+        if (t) clearTimeout(t);
+        scrollTimers.delete(inner);
+        inner.classList.remove('scrolling');
+      }
+
+      // Duplicate label text for seamless looping
+      toc.querySelectorAll('.toc-label-inner').forEach(function(inner) {
+        var text = inner.textContent;
+        inner.textContent = text + '   ·   ' + text + '   ·   ';
+      });
+
+      toc.querySelectorAll('.toc-item').forEach(function(item) {
+        var inner = item.querySelector('.toc-label-inner');
+        item.addEventListener('mouseenter', function() { startScroll(inner); });
+        item.addEventListener('mouseleave', function() { stopScroll(inner); });
+      });
+
+      // --- Active section tracking with peek ---
+      var items = toc.querySelectorAll('.toc-item');
+      var active = -1;
+      var tocVisible = false;
+      var activeInner = null;
+
+      function updateToc() {
+        var firstH2Top = headings[0].getBoundingClientRect().top;
+        var shouldShow = firstH2Top < window.innerHeight * 0.5;
+        if (shouldShow !== tocVisible) {
+          tocVisible = shouldShow;
+          toc.classList.toggle('visible', shouldShow);
+        }
+        if (!shouldShow) return;
+
+        var current = 0;
+        var scrollOffset = window.innerHeight * 0.35;
+        headings.forEach(function(h, i) { if (h.getBoundingClientRect().top < scrollOffset) current = i; });
+        if (current !== active) {
+          // Stop scroll & peek on previous active
+          if (activeInner) stopScroll(activeInner);
+          if (active >= 0) items[active].classList.remove('peek');
+          if (peekTimer) clearTimeout(peekTimer);
+
+          active = current;
+          items.forEach(function(item, i) { item.classList.toggle('active', i === current); });
+
+          // Peek: briefly show active label, then hide
+          var currentItem = items[current];
+          activeInner = currentItem.querySelector('.toc-label-inner');
+          currentItem.classList.add('peek');
+          startScroll(activeInner);
+
+          peekTimer = setTimeout(function() {
+            currentItem.classList.remove('peek');
+            stopScroll(activeInner);
+          }, 800);
+        }
+      }
+      window.addEventListener('scroll', updateToc, { passive: true });
+      updateToc();
+    } else {
+      toc.style.display = 'none';
+    }
+
+    // ---- Comments (WordPress REST API) ----
+    if (!WP_ID || !WP_URL) {
+      document.getElementById('commentsSection').style.display = 'none';
+      return;
+    }
+
+    var listEl = document.getElementById('commentsList');
+    var countEl = document.getElementById('commentCount');
+
+    function timeAgo(dateStr) {
+      var diff = (Date.now() - new Date(dateStr).getTime()) / 1000;
+      if (diff < 60) return I18N.ago + ' ' + Math.floor(diff) + 's';
+      if (diff < 3600) return I18N.ago + ' ' + Math.floor(diff / 60) + 'm';
+      if (diff < 86400) return I18N.ago + ' ' + Math.floor(diff / 3600) + 'h';
+      if (diff < 2592000) return I18N.ago + ' ' + Math.floor(diff / 86400) + 'd';
+      return new Date(dateStr).toLocaleDateString();
+    }
+
+    function renderComment(c, depth) {
+      var html = '<div class="comment">'
+        + '<div class="comment-head">'
+        + '<div class="comment-avatar">' + (c.author_name || '?').charAt(0).toUpperCase() + '</div>'
+        + '<span class="comment-author">' + (c.author_name || 'Anonymous') + '</span>'
+        + '<span class="comment-date">' + timeAgo(c.date) + '</span>'
+        + '</div>'
+        + '<div class="comment-body">' + c.content.rendered + '</div>';
+      if (depth < 2) {
+        html += '<div class="comment-reply">'
+          + '<button class="comment-reply-btn" data-parent="' + c.id + '">' + I18N.reply + '</button>'
+          + '</div>';
+      }
+      if (c._children && c._children.length) {
+        html += '<div class="comment-children">';
+        c._children.forEach(function(child) { html += renderComment(child, depth + 1); });
+        html += '</div>';
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function loadComments() {
+      fetch(WP_URL + '/wp-json/wp/v2/comments?post=' + WP_ID + '&per_page=100&orderby=date_gmt&order=asc')
+        .then(function(r) { return r.json(); })
+        .then(function(comments) {
+          if (!Array.isArray(comments)) { comments = []; }
+          countEl.textContent = '(' + comments.length + ')';
+          if (!comments.length) {
+            listEl.innerHTML = '<div class="comments-empty">' + I18N.noComments + ' ' + I18N.beFirst + '</div>';
+            return;
+          }
+          // Build tree
+          var map = {}, roots = [];
+          comments.forEach(function(c) { c._children = []; map[c.id] = c; });
+          comments.forEach(function(c) {
+            if (c.parent && map[c.parent]) map[c.parent]._children.push(c);
+            else roots.push(c);
+          });
+          listEl.innerHTML = roots.map(function(c) { return renderComment(c, 0); }).join('');
+          // Reply buttons
+          listEl.querySelectorAll('.comment-reply-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              document.getElementById('cmtParent').value = btn.dataset.parent;
+              document.getElementById('cmtBody').focus();
+              document.getElementById('cmtBody').placeholder = I18N.reply + '...';
+            });
+          });
+        })
+        .catch(function() {
+          listEl.innerHTML = '<div class="comments-empty">' + I18N.noComments + '</div>';
+        });
+    }
+    loadComments();
+
+    // Submit comment
+    var submitBtn = document.getElementById('cmtSubmit');
+    var statusEl = document.getElementById('cmtStatus');
+    submitBtn.addEventListener('click', function() {
+      var name = document.getElementById('cmtName').value.trim();
+      var email = document.getElementById('cmtEmail').value.trim();
+      var body = document.getElementById('cmtBody').value.trim();
+      var parent = parseInt(document.getElementById('cmtParent').value) || 0;
+      if (!name || !email || !body) { statusEl.textContent = I18N.error; statusEl.className = 'comment-form-status error'; return; }
+      submitBtn.disabled = true;
+      submitBtn.textContent = I18N.sending;
+      statusEl.textContent = '';
+      statusEl.className = 'comment-form-status';
+      fetch(WP_URL + '/wp-json/wp/v2/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ post: WP_ID, author_name: name, author_email: email, content: body, parent: parent })
+      })
+      .then(function(r) {
+        if (r.ok || r.status === 201) {
+          statusEl.textContent = I18N.success;
+          statusEl.className = 'comment-form-status success';
+          document.getElementById('cmtBody').value = '';
+          document.getElementById('cmtParent').value = '0';
+          setTimeout(loadComments, 1000);
+        } else {
+          return r.json().then(function(d) { throw new Error(d.message || 'Error'); });
+        }
+      })
+      .catch(function() {
+        statusEl.textContent = I18N.error;
+        statusEl.className = 'comment-form-status error';
+      })
+      .finally(function() {
+        submitBtn.disabled = false;
+        submitBtn.textContent = I18N.submit;
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

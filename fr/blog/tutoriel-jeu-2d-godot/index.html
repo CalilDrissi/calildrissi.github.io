@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <title>Créer un jeu 2D dans Godot avec GDScript — Khalil Drissi</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="description" content="Construction pratique d&#8217;un mini jeu 2D complet dans Godot 4 : déplacement du joueur, collisions, objets à ramasser, un score et un écran de fin, le tout en GDScript." />
+  <meta property="og:image" content="https://cms.drissi.xyz/wp-content/uploads/2026/06/blog-retro-game-pixel-109.jpg" />
+  <meta property="og:title" content="Créer un jeu 2D dans Godot avec GDScript" />
+  <meta property="og:description" content="Construction pratique d&#8217;un mini jeu 2D complet dans Godot 4 : déplacement du joueur, collisions, objets à ramasser, un score et un écran de fin, le tout en GDScript." />
+  <meta property="og:type" content="article" />
+  <link rel="canonical" href="https://khalildrissi.com/fr/blog/tutoriel-jeu-2d-godot/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0e0e0e; --fg: #ffffff; --fg-dim: rgba(255,255,255,0.7);
+      --fg-faint: rgba(255,255,255,0.30); --accent: #7c4dff;
+      --mono: 'DM Mono', monospace; --sans: 'Inter', sans-serif; --display: 'Space Grotesk', sans-serif;
+    }
+    html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--fg); font-family: var(--mono); font-size: 13px; line-height: 1.7; }
+    a { color: var(--accent); }
+    img { display: block; max-width: 100%; }
+    .post-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 20px 40px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 12px;
+    }
+    .post-header a { color: var(--fg-dim); text-decoration: none; }
+    .post-header a:hover { color: #fff; }
+    .post-hero-wrap {
+      position: relative; width: 100%; min-height: 340px; max-height: 520px;
+      display: flex; align-items: flex-end; overflow: hidden;
+    }
+    .post-hero-wrap img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; z-index: 0;
+    }
+    .post-hero-wrap::after {
+      content: ''; position: absolute; inset: 0; z-index: 1;
+      background: linear-gradient(0deg, var(--bg) 0%, rgba(10,10,10,0.88) 40%, rgba(10,10,10,0.5) 70%, rgba(10,10,10,0.25) 100%);
+    }
+    .post-hero-content {
+      position: relative; z-index: 2; max-width: 720px;
+      padding: 0 40px 40px; width: 100%;
+      margin: 0 auto;
+    }
+    .post-hero-wrap .post-date {
+      font-size: 11px; color: rgba(255,255,255,0.72); text-transform: uppercase;
+      letter-spacing: 0.06em; font-family: var(--mono); margin-bottom: 12px; display: block;
+    }
+    .post-hero-wrap .post-title {
+      font-family: var(--display); font-size: clamp(28px, 5vw, 44px); font-weight: 400;
+      margin-bottom: 16px; line-height: 1.15; letter-spacing: -0.02em; color: #fff;
+      text-shadow: 0 1px 8px rgba(0,0,0,0.4);
+    }
+    .post-hero-wrap .post-meta-bottom {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0;
+    }
+    .post-no-hero { padding-top: 40px; }
+    .post-no-hero .post-date {
+      font-size: 11px; color: var(--fg-dim); text-transform: uppercase;
+      letter-spacing: 0.06em; font-family: var(--mono); margin-bottom: 12px; display: block;
+    }
+    .post-no-hero .post-title {
+      font-family: var(--display); font-size: clamp(28px, 5vw, 44px); font-weight: 400;
+      margin-bottom: 16px; line-height: 1.15; letter-spacing: -0.02em;
+    }
+    .post-no-hero .post-meta-bottom {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 36px;
+    }
+    .post-container { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+    .post-category { font-size: 11px; color: var(--accent); font-family: var(--mono); letter-spacing: 0.02em; }
+    .post-meta-sep { font-size: 10px; color: rgba(255,255,255,0.25); }
+    .post-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+    .post-tags span {
+      font-size: 10px; padding: 2px 8px; border-radius: 20px;
+      color: rgba(255,255,255,0.65); background: rgba(255,255,255,0.12);
+      letter-spacing: 0.01em; font-family: var(--mono);
+    }
+    .post-body h2 { font-family: var(--display); font-size: 24px; font-weight: 300; margin: 32px 0 12px; letter-spacing: -0.01em; }
+    .post-body h3 { font-size: 14px; font-weight: 500; margin: 24px 0 8px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .post-body p { color: var(--fg-dim); margin-bottom: 16px; }
+    .post-body ul, .post-body ol { color: var(--fg-dim); margin: 0 0 16px 20px; }
+    .post-body li { margin-bottom: 6px; }
+    .post-body strong { color: var(--fg); }
+    .post-body pre {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px; padding: 16px; overflow-x: auto; margin: 16px 0; font-size: 12px;
+    }
+    .post-body code { font-family: var(--mono); font-size: 12px; }
+    .post-body img { border-radius: 8px; margin: 20px 0; }
+
+    /* Download buttons */
+    .formation-downloads { margin: 32px 0; padding: 24px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; }
+    .formation-downloads h2 { margin-top: 0 !important; }
+    .download-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+    .download-btn {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 24px; border-radius: 6px;
+      background: rgba(124,77,255,0.12); border: 1px solid rgba(124,77,255,0.3);
+      color: #fff; font-family: var(--mono); font-size: 13px; font-weight: 500;
+      text-decoration: none; transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      letter-spacing: 0.01em;
+    }
+    .download-btn:hover { background: rgba(124,77,255,0.22); border-color: rgba(124,77,255,0.5); transform: translateY(-1px); }
+    .download-btn svg { flex-shrink: 0; opacity: 0.8; }
+
+    /* ---- Listen (TTS) ---- */
+    .listen-bar {
+      max-width: 720px; margin: 0 auto; padding: 0 20px;
+    }
+    .listen-player {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; padding: 10px 16px; margin-bottom: 4px;
+    }
+    .listen-btn {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--accent); border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: opacity 0.2s;
+    }
+    .listen-btn:hover { opacity: 0.85; }
+    .listen-btn svg { width: 14px; height: 14px; fill: #fff; }
+    .listen-info { flex: 1; min-width: 0; }
+    .listen-title {
+      font-size: 11px; font-family: var(--mono); color: var(--fg-dim);
+      letter-spacing: 0.03em; text-transform: uppercase; margin-bottom: 3px;
+    }
+    .listen-progress-wrap {
+      width: 100%; height: 3px; background: rgba(255,255,255,0.1);
+      border-radius: 2px; overflow: hidden; cursor: pointer;
+    }
+    .listen-progress {
+      height: 100%; width: 0%; background: var(--accent);
+      border-radius: 2px; transition: width 0.3s linear;
+    }
+    .listen-time {
+      font-size: 11px; font-family: var(--mono); color: var(--fg-faint);
+      flex-shrink: 0; font-variant-numeric: tabular-nums;
+    }
+    .listen-speed {
+      font-size: 10px; font-family: var(--mono); color: var(--fg-dim);
+      background: rgba(255,255,255,0.08); border: none; cursor: pointer;
+      padding: 3px 8px; border-radius: 4px; transition: background 0.2s;
+    }
+    .listen-speed:hover { background: rgba(255,255,255,0.14); }
+
+    /* ---- TOC ---- */
+    .toc {
+      position: fixed; left: 24px; top: 50%; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 12px; z-index: 100;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    .toc.visible { opacity: 1; pointer-events: auto; }
+    .toc-item {
+      display: flex; align-items: center; gap: 6px; cursor: pointer;
+      text-decoration: none; height: 32px; overflow: visible;
+    }
+    .toc-num {
+      width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.08); color: var(--fg-dim); font-size: 11px;
+      font-family: var(--mono); border-radius: 4px; flex-shrink: 0;
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+    .toc-label {
+      font-size: 11px; font-family: var(--mono); color: var(--fg);
+      white-space: nowrap; max-width: 0; overflow: hidden;
+      transition: max-width 0.3s cubic-bezier(0.25, 0.1, 0.25, 1), padding 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+      padding: 0; background: var(--accent); border-radius: 4px;
+      height: 32px; display: flex; align-items: center;
+    }
+    .toc-label-inner {
+      display: inline-block; white-space: nowrap;
+      transition: transform 0s linear;
+    }
+    .toc-label-inner.scrolling {
+      animation: tocMarquee var(--scroll-dur, 4s) linear infinite;
+    }
+    @keyframes tocMarquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .toc-item:hover .toc-label,
+    .toc-item.peek .toc-label { max-width: 260px; padding: 0 12px; }
+    .toc-item.active .toc-num { background: var(--accent); color: #fff; }
+
+    /* ---- Comments ---- */
+    .comments-section {
+      max-width: 720px; margin: 0 auto; padding: 0 20px 60px;
+    }
+    .comments-header {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--fg-dim); margin-bottom: 24px; padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .comments-header span { color: var(--fg-faint); margin-left: 6px; }
+    .comment {
+      padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .comment-head {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+    }
+    .comment-avatar {
+      width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; color: var(--fg-dim); flex-shrink: 0;
+    }
+    .comment-author { font-size: 12px; color: var(--fg); font-weight: 500; }
+    .comment-date { font-size: 10px; color: var(--fg-faint); }
+    .comment-body { font-size: 12px; color: var(--fg-dim); line-height: 1.6; padding-left: 38px; }
+    .comment-body p { margin-bottom: 8px; }
+    .comment-reply { margin-left: 38px; }
+    .comment-reply-btn {
+      font-size: 10px; color: var(--fg-faint); background: none; border: none;
+      cursor: pointer; font-family: var(--mono); text-transform: uppercase;
+      letter-spacing: 0.06em; padding: 4px 0;
+    }
+    .comment-reply-btn:hover { color: var(--accent); }
+    .comment-children { margin-left: 38px; border-left: 1px solid rgba(255,255,255,0.06); padding-left: 16px; }
+    .comments-empty {
+      font-size: 12px; color: var(--fg-faint); padding: 20px 0; text-align: center;
+    }
+    .comment-form {
+      margin-top: 24px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .comment-form-title {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--fg-dim); margin-bottom: 16px;
+    }
+    .comment-form-row { display: flex; gap: 12px; margin-bottom: 12px; }
+    .comment-form-row input {
+      flex: 1; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 4px; padding: 8px 12px; color: var(--fg); font-family: var(--mono);
+      font-size: 12px; outline: none;
+    }
+    .comment-form-row input:focus { border-color: var(--accent); }
+    .comment-form textarea {
+      width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 4px; padding: 10px 12px; color: var(--fg); font-family: var(--mono);
+      font-size: 12px; outline: none; resize: vertical; min-height: 80px; margin-bottom: 12px;
+    }
+    .comment-form textarea:focus { border-color: var(--accent); }
+    .comment-form button {
+      background: var(--accent); color: #fff; border: none; border-radius: 4px;
+      padding: 8px 20px; font-family: var(--mono); font-size: 11px; cursor: pointer;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      transition: opacity 0.2s;
+    }
+    .comment-form button:hover { opacity: 0.85; }
+    .comment-form button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .comment-form-status {
+      font-size: 11px; margin-top: 8px; min-height: 16px;
+    }
+    .comment-form-status.success { color: #4ade80; }
+    .comment-form-status.error { color: #f87171; }
+
+    /* ---- Post Nav ---- */
+    .post-nav {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 40px; position: relative; gap: 24px;
+    }
+    .post-nav-link {
+      display: flex; align-items: center; gap: 12px;
+      text-decoration: none; color: var(--fg-dim); position: relative;
+      transition: color 0.2s; flex: 1; min-width: 0; max-width: 42%;
+    }
+    .post-nav-link:hover { color: var(--fg); }
+    .post-nav-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .post-nav-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .post-nav-label {
+      font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--fg-dim); font-family: var(--mono);
+    }
+    .post-nav-title {
+      font-size: 13px; font-family: var(--mono); color: var(--fg);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+    }
+    .post-nav-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+      width: 18px; height: 18px; text-decoration: none; flex-shrink: 0;
+    }
+    .post-nav-grid span {
+      background: rgba(255,255,255,0.3); border-radius: 1px;
+      transition: background 0.2s;
+    }
+    .post-nav-grid:hover span { background: var(--accent); }
+    .post-nav-prev { text-align: left; }
+    .post-nav-next { text-align: right; flex-direction: row-reverse; }
+
+    /* Preview card on hover */
+    .post-nav-preview {
+      position: absolute; bottom: 100%; margin-bottom: 12px;
+      width: 280px; background: #1a1a1a; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; overflow: hidden; opacity: 0; pointer-events: none;
+      transform: translateY(8px); transition: opacity 0.25s, transform 0.25s;
+      z-index: 10;
+    }
+    .post-nav-prev .post-nav-preview { left: 0; }
+    .post-nav-next .post-nav-preview { right: 0; }
+    .post-nav-link:hover .post-nav-preview { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .post-nav-preview img {
+      width: 100%; height: 140px; object-fit: cover;
+    }
+    .post-nav-preview-body { padding: 12px; }
+    .post-nav-preview-title {
+      font-size: 12px; font-family: var(--mono); color: var(--fg);
+      margin-bottom: 4px; line-height: 1.4;
+    }
+    .post-nav-preview-excerpt {
+      font-size: 11px; color: var(--fg-dim); line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    @media (max-width: 900px) {
+      .toc { display: none; }
+    }
+    @media (max-width: 900px) and (min-width: 641px) {
+      .post-nav { padding: 20px; }
+      .post-nav-title { font-size: 12px; }
+      .post-nav-preview { display: none; }
+    }
+    @media (max-width: 640px) {
+      .post-header { padding: 16px 20px; }
+      .post-hero-wrap { min-height: 280px; }
+      .post-hero-content { padding: 0 20px 28px; }
+      .post-container { padding: 24px 16px 60px; }
+      .post-nav { padding: 20px 16px; flex-wrap: wrap; gap: 16px; }
+      .post-nav-link { flex: 1 1 100%; max-width: 100%; }
+      .post-nav-next { flex-direction: row; text-align: left; }
+      .post-nav-next .post-nav-info { text-align: right; }
+      .post-nav-grid { order: -1; margin: 0 auto; }
+      .post-nav-preview { display: none; }
+      .comment-form-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="post-header">
+    <a href="/fr/blog/">&larr; Retour au blog</a>
+    <a href="/fr/">Khalil Drissi</a>
+  </header>
+  
+  <div class="post-hero-wrap">
+    <img src="https://cms.drissi.xyz/wp-content/uploads/2026/06/blog-retro-game-pixel-109.jpg" alt="" />
+    <div class="post-hero-content">
+      <span class="post-date">9 septembre 2025</span>
+      <h1 class="post-title">Créer un jeu 2D dans Godot avec GDScript</h1>
+      <div class="post-meta-bottom">
+        <span class="post-category">Développement de Jeux</span>
+        <span class="post-meta-sep">·</span>
+        <div class="post-tags"><span>GDScript</span><span>Godot</span><span>Jeux 2D</span><span>Tutoriel</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="listen-bar">
+    <div class="listen-player" id="listenPlayer">
+      <button class="listen-btn" id="listenBtn" aria-label="Écouter l'article">
+        <svg viewBox="0 0 24 24" id="listenIcon"><polygon points="6,4 20,12 6,20" /></svg>
+      </button>
+      <div class="listen-info">
+        <div class="listen-title">Écouter l'article</div>
+        <div class="listen-progress-wrap" id="listenProgressWrap">
+          <div class="listen-progress" id="listenProgress"></div>
+        </div>
+      </div>
+      <span class="listen-time" id="listenTime">0:00</span>
+      <button class="listen-speed" id="listenSpeed">1×</button>
+    </div>
+  </div>
+  <article class="post-container">
+    <div class="post-body"><p>La meilleure façon d&#8217;apprendre un moteur est de terminer un petit jeu, pas de lire indéfiniment. Donc dans cet article nous construisons un jeu 2D complet, certes minuscule, dans Godot 4. Un joueur se déplace, ramasse des pièces pour augmenter un score, et meurt si un ennemi le touche. À la fin vous aurez touché à tous les systèmes nécessaires pour la plupart des projets 2D. Si vous n&#8217;avez jamais ouvert Godot, lisez d&#8217;abord mon guide <a href="/fr/blog/debuter-avec-godot/">débuter avec le moteur de jeu Godot 4</a>, car je suppose ici que vous savez ce qu&#8217;est un nœud et une scène.</p>
+<h2>Mise en place du projet et de la scène du joueur</h2>
+<p>Créez un nouveau projet avec le moteur de rendu Forward Plus. La première scène que nous construisons est le joueur. Ajoutez un CharacterBody2D comme racine, puis donnez lui trois enfants : un Sprite2D pour le visuel, une CollisionShape2D pour le corps physique, et une Camera2D pour que la vue suive le joueur. Réglez la forme de collision sur une capsule ou un rectangle qui correspond grossièrement à votre sprite. Sauvegardez la scène sous player.tscn.</p>
+<p>CharacterBody2D est la bonne base ici parce qu&#8217;il nous donne une vélocité intégrée et une méthode move_and_slide qui gère la réponse aux collisions sans qu&#8217;on fasse le calcul vectoriel à la main.</p>
+<h2>Déplacer le joueur</h2>
+<p>Avant d&#8217;écrire le code de déplacement, définissez quelques actions d&#8217;entrée. Ouvrez les Paramètres du projet, allez dans l&#8217;onglet Contrôles, et ajoutez quatre actions nommées move_up, move_down, move_left et move_right. Liez chacune aux touches fléchées et aux touches WASD. Associer les entrées à des actions nommées plutôt que de coder les touches en dur signifie que vous pourrez prendre en charge les manettes et la reconfiguration plus tard sans rien réécrire.</p>
+<p>Attachez maintenant un script à la racine du joueur. Voici la logique de déplacement :</p>
+<pre><code>extends CharacterBody2D
+
+# Pixels par seconde
+@export var speed: float = 220.0
+
+func _physics_process(delta: float) -&gt; void:
+    # Construit un vecteur de direction à partir des quatre actions.
+    # get_axis renvoie une valeur de -1 à 1 pour chaque paire.
+    var direction := Vector2.ZERO
+    direction.x = Input.get_axis("move_left", "move_right")
+    direction.y = Input.get_axis("move_up", "move_down")
+
+    # Normalise pour que le déplacement diagonal ne soit pas plus rapide
+    if direction.length() &gt; 1.0:
+        direction = direction.normalized()
+
+    velocity = direction * speed
+    move_and_slide()
+</code></pre>
+<p>Quelques points à souligner. Nous utilisons _physics_process plutôt que _process parce que tout ce qui déplace un corps physique doit tourner sur le pas de temps fixe de la physique. L&#8217;annotation @export rend speed modifiable dans l&#8217;Inspecteur, donc je peux l&#8217;ajuster sans toucher au code. Et normaliser la direction supprime le bug classique où se déplacer en diagonale est environ quarante pour cent plus rapide que tout droit.</p>
+<h2>Fabriquer une pièce à ramasser</h2>
+<p>Créez une deuxième scène avec une Area2D comme racine. Area2D détecte les chevauchements sans bloquer physiquement quoi que ce soit, ce qui est exactement ce dont un objet à ramasser a besoin. Donnez lui un Sprite2D et une CollisionShape2D. Sauvegardez sous coin.tscn et attachez ce script :</p>
+<pre><code>extends Area2D
+
+# Émis quand le joueur attrape cette pièce
+signal collected
+
+func _ready() -&gt; void:
+    body_entered.connect(_on_body_entered)
+
+func _on_body_entered(body: Node2D) -&gt; void:
+    if body.is_in_group("player"):
+        collected.emit()
+        queue_free()
+</code></pre>
+<p>Nous déclarons notre propre signal appelé collected et nous l&#8217;émettons quand un joueur entre. La pièce ne sait pas ce qu&#8217;est un score, et elle ne devrait pas. Elle annonce simplement qu&#8217;elle a été ramassée et se retire. Pour que la vérification de groupe fonctionne, sélectionnez le nœud joueur, ouvrez le dock Nœud à côté de l&#8217;Inspecteur, passez à Groupes, et ajoutez le à un groupe nommé player.</p>
+<h2>Suivre le score avec un global</h2>
+<p>Le score doit survivre à toute scène individuelle, donc enregistrez le comme autoload. Créez un script appelé game_state.gd :</p>
+<pre><code>extends Node
+
+var score: int = 0
+
+signal score_changed(new_score: int)
+
+func add_points(amount: int) -&gt; void:
+    score += amount
+    score_changed.emit(score)
+
+func reset() -&gt; void:
+    score = 0
+    score_changed.emit(score)
+</code></pre>
+<p>Enregistrez le dans les Paramètres du projet sous l&#8217;onglet Globaux avec le nom GameState. Maintenant n&#8217;importe quel script du jeu peut appeler GameState.add_points et écouter le signal score_changed pour mettre à jour l&#8217;affichage. C&#8217;est la façon la plus propre de partager un état dans Godot sans emmêler vos scènes.</p>
+<h2>Brancher le niveau et l&#8217;interface</h2>
+<p>Construisez une scène de niveau. Déposez y une instance du joueur, dispersez plusieurs instances de pièces autour, et ajoutez un CanvasLayer avec un Label à l&#8217;intérieur pour le score. Le CanvasLayer garde le label fixé à l&#8217;écran même quand la caméra suit le joueur. Attachez un petit script au label :</p>
+<pre><code>extends Label
+
+func _ready() -&gt; void:
+    GameState.score_changed.connect(_on_score_changed)
+    _on_score_changed(GameState.score)
+
+func _on_score_changed(new_score: int) -&gt; void:
+    text = "Score : " + str(new_score)
+</code></pre>
+<p>Pour que chaque pièce ajoute réellement au score, connectez son signal collected à un gestionnaire dans le script du niveau qui appelle GameState.add_points(10). Vous pouvez le faire dans l&#8217;éditeur en sélectionnant une pièce et en utilisant le dock Nœud, ou en code en bouclant sur les pièces dans _ready. Je préfère le code quand il y a beaucoup d&#8217;instances, car connecter cinquante pièces à la main dans l&#8217;éditeur est fastidieux et source d&#8217;erreurs.</p>
+<h2>Ajouter un ennemi et une fin de partie</h2>
+<p>Un ennemi peut être aussi simple qu&#8217;une autre Area2D qui va et vient. Quand elle chevauche le joueur, la partie se termine. Voici un patrouilleur minimal :</p>
+<pre><code>extends Area2D
+
+@export var move_speed: float = 90.0
+var _direction: int = 1
+
+func _ready() -&gt; void:
+    body_entered.connect(_on_body_entered)
+
+func _physics_process(delta: float) -&gt; void:
+    position.x += move_speed * _direction * delta
+    # Inverse la direction aux bords de la patrouille
+    if position.x &gt; 600 or position.x &lt; 200:
+        _direction *= -1
+
+func _on_body_entered(body: Node2D) -&gt; void:
+    if body.is_in_group("player"):
+        get_tree().change_scene_to_file("res://scenes/game_over.tscn")
+</code></pre>
+<p>L&#8217;appel change_scene_to_file démonte la scène actuelle et en charge une nouvelle. Construisez une scène de fin simple avec un Label et un bouton qui réinitialise le score et recharge le niveau. Pensez à appeler GameState.reset sur ce bouton pour que la prochaine partie démarre propre.</p>
+<h2>Du polissage qui pèse plus lourd que prévu</h2>
+<p>Un jeu qui fonctionne et un jeu qui fait du bien sont deux choses différentes. Les gains les moins chers que je connaisse :</p>
+<ul>
+<li>Ajoutez un son court au ramassage d&#8217;une pièce. Même un simple bip rend la collecte réelle.</li>
+<li>Donnez à la caméra une petite valeur de lissage pour qu&#8217;elle glisse vers le joueur au lieu de claquer dessus.</li>
+<li>Jouez un rapide tween d&#8217;échelle sur la pièce avant qu&#8217;elle disparaisse pour qu&#8217;elle éclate plutôt qu&#8217;elle s&#8217;évanouisse.</li>
+<li>Ajoutez un léger tremblement d&#8217;écran quand le joueur meurt. Vingt minutes de travail, énorme qualité perçue.</li>
+</ul>
+<p>Les tweens dans Godot 4 se créent avec create_tween et sont parfaits pour ce genre de jus sans écrire d&#8217;animation image par image.</p>
+<h2>Jusqu&#8217;où ça monte</h2>
+<p>Vous avez maintenant la boucle complète : entrée, déplacement, collision, objets à ramasser, état global, un ennemi et des transitions de scène. Presque tout jeu 2D est une version plus élaborée de ces mêmes pièces. Un jeu de plateforme ajoute la gravité et le saut au script de déplacement. Un shooter fait apparaître des scènes de projectiles sur un minuteur. Un jeu de puzzle remplace la physique par une grille. L&#8217;architecture que vous venez de construire se transpose directement.</p>
+<p>Terminez ce jeu, puis cassez le exprès. Ajoutez un deuxième type d&#8217;ennemi, un meilleur score qui persiste sur le disque, un écran titre. Livrer petit et itérer, voilà comment on apprend réellement le moteur, bien plus que n&#8217;importe quel tutoriel y compris celui ci.</p>
+</div>
+  </article>
+
+  <!-- Comments -->
+  <section class="comments-section" id="commentsSection">
+    <div class="comments-header">Commentaires<span id="commentCount"></span></div>
+    <div id="commentsList"></div>
+    <div class="comment-form" id="commentForm">
+      <div class="comment-form-title">Laisser un commentaire</div>
+      <div class="comment-form-row">
+        <input type="text" id="cmtName" placeholder="Nom" />
+        <input type="email" id="cmtEmail" placeholder="Courriel" />
+      </div>
+      <textarea id="cmtBody" placeholder="Commentaire"></textarea>
+      <input type="hidden" id="cmtParent" value="0" />
+      <button id="cmtSubmit">Publier</button>
+      <div class="comment-form-status" id="cmtStatus"></div>
+    </div>
+  </section>
+
+  <nav class="post-nav">
+    <a class="post-nav-link post-nav-prev" href="/fr/blog/debuter-avec-godot/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <div class="post-nav-info">
+        <span class="post-nav-label">PRÉCÉDENT</span>
+        <span class="post-nav-title">Débuter avec le moteur de jeu Godot 4</span>
+      </div>
+      <div class="post-nav-preview">
+        <img src="https://cms.drissi.xyz/wp-content/uploads/2026/06/blog-video-game-controller-108.jpg" alt="" />
+        <div class="post-nav-preview-body">
+          <div class="post-nav-preview-title">Débuter avec le moteur de jeu Godot 4</div>
+          <div class="post-nav-preview-excerpt">Un premier regard concret sur Godot 4 par quelqu&#8217;un qui a sorti un jeu avec. Scènes, nœuds, GDScript et les choix de workflow qui comptent vraiment.</div>
+        </div>
+      </div>
+    </a>
+
+    <a class="post-nav-grid" href="/fr/blog/" title="Tous les articles">
+      <span></span><span></span><span></span><span></span>
+    </a>
+
+    <div style="flex:1"></div>
+  </nav>
+
+  <nav class="toc" id="toc"></nav>
+
+  <script>
+  (function() {
+    var SLUG = 'tutoriel-jeu-2d-godot';
+    var WP_ID = 576;
+    var WP_URL = 'https://cms.drissi.xyz';
+    var I18N = {"comments":"Commentaires","noComments":"Aucun commentaire pour le moment.","beFirst":"Soyez le premier a commenter.","leave":"Laisser un commentaire","name":"Nom","email":"Courriel","comment":"Commentaire","submit":"Publier","sending":"Envoi...","success":"Commentaire envoyé ! Il sera visible après modération.","error":"Erreur. Veuillez réessayer.","views":"vues","reply":"Répondre","ago":"il y a"};
+
+    // ---- Listen (self-hosted Kokoro neural TTS — voice.khalildrissi.com) ----
+    (function() {
+      var TTS_URL = 'https://voice.khalildrissi.com/v1/audio/speech';
+      var TTS_MODEL = 'speaches-ai/Kokoro-82M-v1.0-ONNX';
+      var TTS_VOICE = 'ff_siwis';
+
+      var btn = document.getElementById('listenBtn');
+      var icon = document.getElementById('listenIcon');
+      var progress = document.getElementById('listenProgress');
+      var timeEl = document.getElementById('listenTime');
+      var speedBtn = document.getElementById('listenSpeed');
+      var titleEl = document.querySelector('.listen-title');
+
+      // Extract plain text from article
+      var textContent = '';
+      var body = document.querySelector('.post-body');
+      if (body) {
+        textContent = body.innerText || body.textContent || '';
+        textContent = textContent.replace(/\s+/g, ' ').trim();
+      }
+      if (!textContent) { document.getElementById('listenPlayer').style.display = 'none'; return; }
+
+      // Small sentence-grouped chunks so the FIRST chunk synthesizes in ~1-2s and
+      // playback starts fast; the next chunk is prefetched while one plays.
+      var maxLen = 320;
+      var chunks = [];
+      var sentences = textContent.match(/[^.!?…]+[.!?…]+(\s|$)|.+$/g) || [textContent];
+      var chunk = '';
+      for (var i = 0; i < sentences.length; i++) {
+        var s = sentences[i].trim();
+        if (!s) continue;
+        if ((chunk + ' ' + s).length > maxLen && chunk) { chunks.push(chunk); chunk = s; }
+        else { chunk = chunk ? chunk + ' ' + s : s; }
+      }
+      if (chunk) chunks.push(chunk);
+      var chunkLens = chunks.map(function(c) { return c.length; });
+      var totalLen = chunkLens.reduce(function(a, b) { return a + b; }, 0) || 1;
+
+      // Reading-time estimate (150 wpm) drives the time label.
+      var wordCount = textContent.split(/\s+/).length;
+      var totalEstimate = Math.round((wordCount / 150) * 60);
+
+      var speeds = [1, 1.25, 1.5, 1.75, 2];
+      var speedIdx = 0;
+      var playing = false, paused = false, loading = false;
+      var curIdx = 0, doneLen = 0, generation = 0;
+      var curURL = null;
+      var audio = new Audio();
+      audio.preload = 'auto';
+
+      function fmt(secs) {
+        var m = Math.floor(secs / 60);
+        var s = Math.floor(secs % 60);
+        return m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      timeEl.textContent = fmt(totalEstimate);
+
+      var playPath = '<polygon points="6,4 20,12 6,20" />';
+      var pausePath = '<rect x="5" y="4" width="4" height="16" /><rect x="13" y="4" width="4" height="16" />';
+
+      audio.addEventListener('timeupdate', function() {
+        if (!audio.duration || !isFinite(audio.duration)) return;
+        var frac = audio.currentTime / audio.duration;
+        var pct = Math.min(100, ((doneLen + chunkLens[curIdx] * frac) / totalLen) * 100);
+        progress.style.width = pct + '%';
+        timeEl.textContent = fmt(Math.max(0, totalEstimate * (1 - pct / 100)));
+      });
+
+      audio.addEventListener('ended', function() {
+        doneLen += chunkLens[curIdx];
+        curIdx++;
+        if (curIdx >= chunks.length) { stopSpeech(); return; }
+        playChunk(curIdx);
+      });
+
+      // Cache TTS blobs by chunk index so the NEXT chunk can be prefetched while
+      // the current one plays (gapless, and the first chunk is small = fast start).
+      var blobCache = {};
+      function fetchChunk(idx) {
+        if (idx < 0 || idx >= chunks.length) return null;
+        if (!blobCache[idx]) {
+          blobCache[idx] = fetch(TTS_URL, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: TTS_MODEL, voice: TTS_VOICE, input: chunks[idx], response_format: 'mp3' })
+          }).then(function(r) { if (!r.ok) throw new Error('tts ' + r.status); return r.blob(); });
+        }
+        return blobCache[idx];
+      }
+      function playChunk(idx) {
+        var gen = generation;
+        loading = true;
+        var p = fetchChunk(idx);
+        fetchChunk(idx + 1);        // prefetch the next chunk while this one plays
+        return p.then(function(blob) {
+          if (gen !== generation) return;
+          loading = false;
+          if (curURL) URL.revokeObjectURL(curURL);
+          curURL = URL.createObjectURL(blob);
+          audio.src = curURL;
+          audio.playbackRate = speeds[speedIdx];
+          titleEl.textContent = 'Lecture en cours...';
+          return audio.play();
+        }).catch(function() {
+          if (gen !== generation) return;
+          loading = false;
+          titleEl.textContent = 'Erreur audio';
+          stopSpeech();
+        });
+      }
+
+      function startSpeech() {
+        generation++;
+        playing = true; paused = false;
+        curIdx = 0; doneLen = 0;
+        icon.innerHTML = pausePath;
+        titleEl.textContent = 'Chargement...';
+        progress.style.width = '0%';
+        playChunk(0);
+      }
+
+      function stopSpeech() {
+        generation++;
+        playing = false; paused = false; loading = false;
+        audio.pause();
+        audio.removeAttribute('src');
+        if (curURL) { URL.revokeObjectURL(curURL); curURL = null; }
+        icon.innerHTML = playPath;
+        progress.style.width = '0%';
+        timeEl.textContent = fmt(totalEstimate);
+        titleEl.textContent = 'Écouter l\'article';
+      }
+
+      btn.addEventListener('click', function() {
+        if (!playing) {
+          startSpeech();
+        } else if (!paused) {
+          paused = true;
+          if (!loading) audio.pause();
+          icon.innerHTML = playPath;
+          titleEl.textContent = 'En pause';
+        } else {
+          paused = false;
+          icon.innerHTML = pausePath;
+          titleEl.textContent = 'Lecture en cours...';
+          if (!loading) audio.play();
+        }
+      });
+
+      speedBtn.addEventListener('click', function() {
+        speedIdx = (speedIdx + 1) % speeds.length;
+        speedBtn.textContent = speeds[speedIdx] + '\u00d7';
+        audio.playbackRate = speeds[speedIdx];
+      });
+
+      // Cleanup on navigate away
+      window.addEventListener('beforeunload', function() { audio.pause(); });
+    })();
+
+    // ---- TOC ----
+    var headings = document.querySelectorAll('.post-body h2');
+    var toc = document.getElementById('toc');
+    if (headings.length >= 2) {
+      headings.forEach(function(h, i) {
+        var id = 'section-' + i;
+        h.id = id;
+        var a = document.createElement('a');
+        a.className = 'toc-item';
+        a.href = '#' + id;
+        a.innerHTML = '<span class="toc-num">' + (i + 1) + '</span>'
+          + '<span class="toc-label"><span class="toc-label-inner">' + h.textContent + '</span></span>';
+        toc.appendChild(a);
+      });
+
+      // --- Label marquee for overflow ---
+      var scrollTimers = new Map();
+      var peekTimer = null;
+
+      function startScroll(inner) {
+        if (scrollTimers.has(inner)) return;
+        var label = inner.parentElement;
+        var t1 = setTimeout(function() {
+          var overflow = inner.scrollWidth / 2 - label.clientWidth;
+          if (overflow <= 5) { scrollTimers.delete(inner); return; }
+          var dur = Math.max(4, inner.scrollWidth / 2 / 25);
+          inner.style.setProperty('--scroll-dur', dur + 's');
+          var t2 = setTimeout(function() {
+            inner.classList.add('scrolling');
+            scrollTimers.set(inner, null);
+          }, 600);
+          scrollTimers.set(inner, t2);
+        }, 550);
+        scrollTimers.set(inner, t1);
+      }
+
+      function stopScroll(inner) {
+        var t = scrollTimers.get(inner);
+        if (t) clearTimeout(t);
+        scrollTimers.delete(inner);
+        inner.classList.remove('scrolling');
+      }
+
+      // Duplicate label text for seamless looping
+      toc.querySelectorAll('.toc-label-inner').forEach(function(inner) {
+        var text = inner.textContent;
+        inner.textContent = text + '   ·   ' + text + '   ·   ';
+      });
+
+      toc.querySelectorAll('.toc-item').forEach(function(item) {
+        var inner = item.querySelector('.toc-label-inner');
+        item.addEventListener('mouseenter', function() { startScroll(inner); });
+        item.addEventListener('mouseleave', function() { stopScroll(inner); });
+      });
+
+      // --- Active section tracking with peek ---
+      var items = toc.querySelectorAll('.toc-item');
+      var active = -1;
+      var tocVisible = false;
+      var activeInner = null;
+
+      function updateToc() {
+        var firstH2Top = headings[0].getBoundingClientRect().top;
+        var shouldShow = firstH2Top < window.innerHeight * 0.5;
+        if (shouldShow !== tocVisible) {
+          tocVisible = shouldShow;
+          toc.classList.toggle('visible', shouldShow);
+        }
+        if (!shouldShow) return;
+
+        var current = 0;
+        var scrollOffset = window.innerHeight * 0.35;
+        headings.forEach(function(h, i) { if (h.getBoundingClientRect().top < scrollOffset) current = i; });
+        if (current !== active) {
+          // Stop scroll & peek on previous active
+          if (activeInner) stopScroll(activeInner);
+          if (active >= 0) items[active].classList.remove('peek');
+          if (peekTimer) clearTimeout(peekTimer);
+
+          active = current;
+          items.forEach(function(item, i) { item.classList.toggle('active', i === current); });
+
+          // Peek: briefly show active label, then hide
+          var currentItem = items[current];
+          activeInner = currentItem.querySelector('.toc-label-inner');
+          currentItem.classList.add('peek');
+          startScroll(activeInner);
+
+          peekTimer = setTimeout(function() {
+            currentItem.classList.remove('peek');
+            stopScroll(activeInner);
+          }, 800);
+        }
+      }
+      window.addEventListener('scroll', updateToc, { passive: true });
+      updateToc();
+    } else {
+      toc.style.display = 'none';
+    }
+
+    // ---- Comments (WordPress REST API) ----
+    if (!WP_ID || !WP_URL) {
+      document.getElementById('commentsSection').style.display = 'none';
+      return;
+    }
+
+    var listEl = document.getElementById('commentsList');
+    var countEl = document.getElementById('commentCount');
+
+    function timeAgo(dateStr) {
+      var diff = (Date.now() - new Date(dateStr).getTime()) / 1000;
+      if (diff < 60) return I18N.ago + ' ' + Math.floor(diff) + 's';
+      if (diff < 3600) return I18N.ago + ' ' + Math.floor(diff / 60) + 'm';
+      if (diff < 86400) return I18N.ago + ' ' + Math.floor(diff / 3600) + 'h';
+      if (diff < 2592000) return I18N.ago + ' ' + Math.floor(diff / 86400) + 'd';
+      return new Date(dateStr).toLocaleDateString();
+    }
+
+    function renderComment(c, depth) {
+      var html = '<div class="comment">'
+        + '<div class="comment-head">'
+        + '<div class="comment-avatar">' + (c.author_name || '?').charAt(0).toUpperCase() + '</div>'
+        + '<span class="comment-author">' + (c.author_name || 'Anonymous') + '</span>'
+        + '<span class="comment-date">' + timeAgo(c.date) + '</span>'
+        + '</div>'
+        + '<div class="comment-body">' + c.content.rendered + '</div>';
+      if (depth < 2) {
+        html += '<div class="comment-reply">'
+          + '<button class="comment-reply-btn" data-parent="' + c.id + '">' + I18N.reply + '</button>'
+          + '</div>';
+      }
+      if (c._children && c._children.length) {
+        html += '<div class="comment-children">';
+        c._children.forEach(function(child) { html += renderComment(child, depth + 1); });
+        html += '</div>';
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function loadComments() {
+      fetch(WP_URL + '/wp-json/wp/v2/comments?post=' + WP_ID + '&per_page=100&orderby=date_gmt&order=asc')
+        .then(function(r) { return r.json(); })
+        .then(function(comments) {
+          if (!Array.isArray(comments)) { comments = []; }
+          countEl.textContent = '(' + comments.length + ')';
+          if (!comments.length) {
+            listEl.innerHTML = '<div class="comments-empty">' + I18N.noComments + ' ' + I18N.beFirst + '</div>';
+            return;
+          }
+          // Build tree
+          var map = {}, roots = [];
+          comments.forEach(function(c) { c._children = []; map[c.id] = c; });
+          comments.forEach(function(c) {
+            if (c.parent && map[c.parent]) map[c.parent]._children.push(c);
+            else roots.push(c);
+          });
+          listEl.innerHTML = roots.map(function(c) { return renderComment(c, 0); }).join('');
+          // Reply buttons
+          listEl.querySelectorAll('.comment-reply-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              document.getElementById('cmtParent').value = btn.dataset.parent;
+              document.getElementById('cmtBody').focus();
+              document.getElementById('cmtBody').placeholder = I18N.reply + '...';
+            });
+          });
+        })
+        .catch(function() {
+          listEl.innerHTML = '<div class="comments-empty">' + I18N.noComments + '</div>';
+        });
+    }
+    loadComments();
+
+    // Submit comment
+    var submitBtn = document.getElementById('cmtSubmit');
+    var statusEl = document.getElementById('cmtStatus');
+    submitBtn.addEventListener('click', function() {
+      var name = document.getElementById('cmtName').value.trim();
+      var email = document.getElementById('cmtEmail').value.trim();
+      var body = document.getElementById('cmtBody').value.trim();
+      var parent = parseInt(document.getElementById('cmtParent').value) || 0;
+      if (!name || !email || !body) { statusEl.textContent = I18N.error; statusEl.className = 'comment-form-status error'; return; }
+      submitBtn.disabled = true;
+      submitBtn.textContent = I18N.sending;
+      statusEl.textContent = '';
+      statusEl.className = 'comment-form-status';
+      fetch(WP_URL + '/wp-json/wp/v2/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ post: WP_ID, author_name: name, author_email: email, content: body, parent: parent })
+      })
+      .then(function(r) {
+        if (r.ok || r.status === 201) {
+          statusEl.textContent = I18N.success;
+          statusEl.className = 'comment-form-status success';
+          document.getElementById('cmtBody').value = '';
+          document.getElementById('cmtParent').value = '0';
+          setTimeout(loadComments, 1000);
+        } else {
+          return r.json().then(function(d) { throw new Error(d.message || 'Error'); });
+        }
+      })
+      .catch(function() {
+        statusEl.textContent = I18N.error;
+        statusEl.className = 'comment-form-status error';
+      })
+      .finally(function() {
+        submitBtn.disabled = false;
+        submitBtn.textContent = I18N.submit;
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <title>Indexation des bases de données et optimisation des requêtes, plongée en profondeur — Khalil Drissi</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="description" content="Les index sont l&#8217;outil le plus puissant pour la performance d&#8217;une base, et aussi le plus facile à mal régler subtilement. Voici comment les index fonctionnent vraiment et comment je lis les plans de requête pour les exploiter." />
+  <meta property="og:image" content="https://cms.drissi.xyz/wp-content/uploads/2026/06/blog-data-center-servers-102.jpg" />
+  <meta property="og:title" content="Indexation des bases de données et optimisation des requêtes, plongée en profondeur" />
+  <meta property="og:description" content="Les index sont l&#8217;outil le plus puissant pour la performance d&#8217;une base, et aussi le plus facile à mal régler subtilement. Voici comment les index fonctionnent vraiment et comment je lis les plans de requête pour les exploiter." />
+  <meta property="og:type" content="article" />
+  <link rel="canonical" href="https://khalildrissi.com/fr/blog/indexation-bases-de-donnees-guide/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0e0e0e; --fg: #ffffff; --fg-dim: rgba(255,255,255,0.7);
+      --fg-faint: rgba(255,255,255,0.30); --accent: #7c4dff;
+      --mono: 'DM Mono', monospace; --sans: 'Inter', sans-serif; --display: 'Space Grotesk', sans-serif;
+    }
+    html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--fg); font-family: var(--mono); font-size: 13px; line-height: 1.7; }
+    a { color: var(--accent); }
+    img { display: block; max-width: 100%; }
+    .post-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 20px 40px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 12px;
+    }
+    .post-header a { color: var(--fg-dim); text-decoration: none; }
+    .post-header a:hover { color: #fff; }
+    .post-hero-wrap {
+      position: relative; width: 100%; min-height: 340px; max-height: 520px;
+      display: flex; align-items: flex-end; overflow: hidden;
+    }
+    .post-hero-wrap img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; z-index: 0;
+    }
+    .post-hero-wrap::after {
+      content: ''; position: absolute; inset: 0; z-index: 1;
+      background: linear-gradient(0deg, var(--bg) 0%, rgba(10,10,10,0.88) 40%, rgba(10,10,10,0.5) 70%, rgba(10,10,10,0.25) 100%);
+    }
+    .post-hero-content {
+      position: relative; z-index: 2; max-width: 720px;
+      padding: 0 40px 40px; width: 100%;
+      margin: 0 auto;
+    }
+    .post-hero-wrap .post-date {
+      font-size: 11px; color: rgba(255,255,255,0.72); text-transform: uppercase;
+      letter-spacing: 0.06em; font-family: var(--mono); margin-bottom: 12px; display: block;
+    }
+    .post-hero-wrap .post-title {
+      font-family: var(--display); font-size: clamp(28px, 5vw, 44px); font-weight: 400;
+      margin-bottom: 16px; line-height: 1.15; letter-spacing: -0.02em; color: #fff;
+      text-shadow: 0 1px 8px rgba(0,0,0,0.4);
+    }
+    .post-hero-wrap .post-meta-bottom {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0;
+    }
+    .post-no-hero { padding-top: 40px; }
+    .post-no-hero .post-date {
+      font-size: 11px; color: var(--fg-dim); text-transform: uppercase;
+      letter-spacing: 0.06em; font-family: var(--mono); margin-bottom: 12px; display: block;
+    }
+    .post-no-hero .post-title {
+      font-family: var(--display); font-size: clamp(28px, 5vw, 44px); font-weight: 400;
+      margin-bottom: 16px; line-height: 1.15; letter-spacing: -0.02em;
+    }
+    .post-no-hero .post-meta-bottom {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 36px;
+    }
+    .post-container { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+    .post-category { font-size: 11px; color: var(--accent); font-family: var(--mono); letter-spacing: 0.02em; }
+    .post-meta-sep { font-size: 10px; color: rgba(255,255,255,0.25); }
+    .post-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+    .post-tags span {
+      font-size: 10px; padding: 2px 8px; border-radius: 20px;
+      color: rgba(255,255,255,0.65); background: rgba(255,255,255,0.12);
+      letter-spacing: 0.01em; font-family: var(--mono);
+    }
+    .post-body h2 { font-family: var(--display); font-size: 24px; font-weight: 300; margin: 32px 0 12px; letter-spacing: -0.01em; }
+    .post-body h3 { font-size: 14px; font-weight: 500; margin: 24px 0 8px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .post-body p { color: var(--fg-dim); margin-bottom: 16px; }
+    .post-body ul, .post-body ol { color: var(--fg-dim); margin: 0 0 16px 20px; }
+    .post-body li { margin-bottom: 6px; }
+    .post-body strong { color: var(--fg); }
+    .post-body pre {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px; padding: 16px; overflow-x: auto; margin: 16px 0; font-size: 12px;
+    }
+    .post-body code { font-family: var(--mono); font-size: 12px; }
+    .post-body img { border-radius: 8px; margin: 20px 0; }
+
+    /* Download buttons */
+    .formation-downloads { margin: 32px 0; padding: 24px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; }
+    .formation-downloads h2 { margin-top: 0 !important; }
+    .download-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+    .download-btn {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 24px; border-radius: 6px;
+      background: rgba(124,77,255,0.12); border: 1px solid rgba(124,77,255,0.3);
+      color: #fff; font-family: var(--mono); font-size: 13px; font-weight: 500;
+      text-decoration: none; transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      letter-spacing: 0.01em;
+    }
+    .download-btn:hover { background: rgba(124,77,255,0.22); border-color: rgba(124,77,255,0.5); transform: translateY(-1px); }
+    .download-btn svg { flex-shrink: 0; opacity: 0.8; }
+
+    /* ---- Listen (TTS) ---- */
+    .listen-bar {
+      max-width: 720px; margin: 0 auto; padding: 0 20px;
+    }
+    .listen-player {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; padding: 10px 16px; margin-bottom: 4px;
+    }
+    .listen-btn {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--accent); border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: opacity 0.2s;
+    }
+    .listen-btn:hover { opacity: 0.85; }
+    .listen-btn svg { width: 14px; height: 14px; fill: #fff; }
+    .listen-info { flex: 1; min-width: 0; }
+    .listen-title {
+      font-size: 11px; font-family: var(--mono); color: var(--fg-dim);
+      letter-spacing: 0.03em; text-transform: uppercase; margin-bottom: 3px;
+    }
+    .listen-progress-wrap {
+      width: 100%; height: 3px; background: rgba(255,255,255,0.1);
+      border-radius: 2px; overflow: hidden; cursor: pointer;
+    }
+    .listen-progress {
+      height: 100%; width: 0%; background: var(--accent);
+      border-radius: 2px; transition: width 0.3s linear;
+    }
+    .listen-time {
+      font-size: 11px; font-family: var(--mono); color: var(--fg-faint);
+      flex-shrink: 0; font-variant-numeric: tabular-nums;
+    }
+    .listen-speed {
+      font-size: 10px; font-family: var(--mono); color: var(--fg-dim);
+      background: rgba(255,255,255,0.08); border: none; cursor: pointer;
+      padding: 3px 8px; border-radius: 4px; transition: background 0.2s;
+    }
+    .listen-speed:hover { background: rgba(255,255,255,0.14); }
+
+    /* ---- TOC ---- */
+    .toc {
+      position: fixed; left: 24px; top: 50%; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 12px; z-index: 100;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    .toc.visible { opacity: 1; pointer-events: auto; }
+    .toc-item {
+      display: flex; align-items: center; gap: 6px; cursor: pointer;
+      text-decoration: none; height: 32px; overflow: visible;
+    }
+    .toc-num {
+      width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.08); color: var(--fg-dim); font-size: 11px;
+      font-family: var(--mono); border-radius: 4px; flex-shrink: 0;
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+    .toc-label {
+      font-size: 11px; font-family: var(--mono); color: var(--fg);
+      white-space: nowrap; max-width: 0; overflow: hidden;
+      transition: max-width 0.3s cubic-bezier(0.25, 0.1, 0.25, 1), padding 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+      padding: 0; background: var(--accent); border-radius: 4px;
+      height: 32px; display: flex; align-items: center;
+    }
+    .toc-label-inner {
+      display: inline-block; white-space: nowrap;
+      transition: transform 0s linear;
+    }
+    .toc-label-inner.scrolling {
+      animation: tocMarquee var(--scroll-dur, 4s) linear infinite;
+    }
+    @keyframes tocMarquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .toc-item:hover .toc-label,
+    .toc-item.peek .toc-label { max-width: 260px; padding: 0 12px; }
+    .toc-item.active .toc-num { background: var(--accent); color: #fff; }
+
+    /* ---- Comments ---- */
+    .comments-section {
+      max-width: 720px; margin: 0 auto; padding: 0 20px 60px;
+    }
+    .comments-header {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--fg-dim); margin-bottom: 24px; padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .comments-header span { color: var(--fg-faint); margin-left: 6px; }
+    .comment {
+      padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .comment-head {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+    }
+    .comment-avatar {
+      width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; color: var(--fg-dim); flex-shrink: 0;
+    }
+    .comment-author { font-size: 12px; color: var(--fg); font-weight: 500; }
+    .comment-date { font-size: 10px; color: var(--fg-faint); }
+    .comment-body { font-size: 12px; color: var(--fg-dim); line-height: 1.6; padding-left: 38px; }
+    .comment-body p { margin-bottom: 8px; }
+    .comment-reply { margin-left: 38px; }
+    .comment-reply-btn {
+      font-size: 10px; color: var(--fg-faint); background: none; border: none;
+      cursor: pointer; font-family: var(--mono); text-transform: uppercase;
+      letter-spacing: 0.06em; padding: 4px 0;
+    }
+    .comment-reply-btn:hover { color: var(--accent); }
+    .comment-children { margin-left: 38px; border-left: 1px solid rgba(255,255,255,0.06); padding-left: 16px; }
+    .comments-empty {
+      font-size: 12px; color: var(--fg-faint); padding: 20px 0; text-align: center;
+    }
+    .comment-form {
+      margin-top: 24px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .comment-form-title {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--fg-dim); margin-bottom: 16px;
+    }
+    .comment-form-row { display: flex; gap: 12px; margin-bottom: 12px; }
+    .comment-form-row input {
+      flex: 1; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 4px; padding: 8px 12px; color: var(--fg); font-family: var(--mono);
+      font-size: 12px; outline: none;
+    }
+    .comment-form-row input:focus { border-color: var(--accent); }
+    .comment-form textarea {
+      width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 4px; padding: 10px 12px; color: var(--fg); font-family: var(--mono);
+      font-size: 12px; outline: none; resize: vertical; min-height: 80px; margin-bottom: 12px;
+    }
+    .comment-form textarea:focus { border-color: var(--accent); }
+    .comment-form button {
+      background: var(--accent); color: #fff; border: none; border-radius: 4px;
+      padding: 8px 20px; font-family: var(--mono); font-size: 11px; cursor: pointer;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      transition: opacity 0.2s;
+    }
+    .comment-form button:hover { opacity: 0.85; }
+    .comment-form button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .comment-form-status {
+      font-size: 11px; margin-top: 8px; min-height: 16px;
+    }
+    .comment-form-status.success { color: #4ade80; }
+    .comment-form-status.error { color: #f87171; }
+
+    /* ---- Post Nav ---- */
+    .post-nav {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 40px; position: relative; gap: 24px;
+    }
+    .post-nav-link {
+      display: flex; align-items: center; gap: 12px;
+      text-decoration: none; color: var(--fg-dim); position: relative;
+      transition: color 0.2s; flex: 1; min-width: 0; max-width: 42%;
+    }
+    .post-nav-link:hover { color: var(--fg); }
+    .post-nav-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .post-nav-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .post-nav-label {
+      font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--fg-dim); font-family: var(--mono);
+    }
+    .post-nav-title {
+      font-size: 13px; font-family: var(--mono); color: var(--fg);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+    }
+    .post-nav-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+      width: 18px; height: 18px; text-decoration: none; flex-shrink: 0;
+    }
+    .post-nav-grid span {
+      background: rgba(255,255,255,0.3); border-radius: 1px;
+      transition: background 0.2s;
+    }
+    .post-nav-grid:hover span { background: var(--accent); }
+    .post-nav-prev { text-align: left; }
+    .post-nav-next { text-align: right; flex-direction: row-reverse; }
+
+    /* Preview card on hover */
+    .post-nav-preview {
+      position: absolute; bottom: 100%; margin-bottom: 12px;
+      width: 280px; background: #1a1a1a; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; overflow: hidden; opacity: 0; pointer-events: none;
+      transform: translateY(8px); transition: opacity 0.25s, transform 0.25s;
+      z-index: 10;
+    }
+    .post-nav-prev .post-nav-preview { left: 0; }
+    .post-nav-next .post-nav-preview { right: 0; }
+    .post-nav-link:hover .post-nav-preview { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .post-nav-preview img {
+      width: 100%; height: 140px; object-fit: cover;
+    }
+    .post-nav-preview-body { padding: 12px; }
+    .post-nav-preview-title {
+      font-size: 12px; font-family: var(--mono); color: var(--fg);
+      margin-bottom: 4px; line-height: 1.4;
+    }
+    .post-nav-preview-excerpt {
+      font-size: 11px; color: var(--fg-dim); line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    @media (max-width: 900px) {
+      .toc { display: none; }
+    }
+    @media (max-width: 900px) and (min-width: 641px) {
+      .post-nav { padding: 20px; }
+      .post-nav-title { font-size: 12px; }
+      .post-nav-preview { display: none; }
+    }
+    @media (max-width: 640px) {
+      .post-header { padding: 16px 20px; }
+      .post-hero-wrap { min-height: 280px; }
+      .post-hero-content { padding: 0 20px 28px; }
+      .post-container { padding: 24px 16px 60px; }
+      .post-nav { padding: 20px 16px; flex-wrap: wrap; gap: 16px; }
+      .post-nav-link { flex: 1 1 100%; max-width: 100%; }
+      .post-nav-next { flex-direction: row; text-align: left; }
+      .post-nav-next .post-nav-info { text-align: right; }
+      .post-nav-grid { order: -1; margin: 0 auto; }
+      .post-nav-preview { display: none; }
+      .comment-form-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="post-header">
+    <a href="/fr/blog/">&larr; Retour au blog</a>
+    <a href="/fr/">Khalil Drissi</a>
+  </header>
+  
+  <div class="post-hero-wrap">
+    <img src="https://cms.drissi.xyz/wp-content/uploads/2026/06/blog-data-center-servers-102.jpg" alt="" />
+    <div class="post-hero-content">
+      <span class="post-date">6 octobre 2025</span>
+      <h1 class="post-title">Indexation des bases de données et optimisation des requêtes, plongée en profondeur</h1>
+      <div class="post-meta-bottom">
+        <span class="post-category">Bases de Données</span>
+        <span class="post-meta-sep">·</span>
+        <div class="post-tags"><span>indexation</span><span>optimisation requêtes</span><span>Performance</span><span>SQL</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="listen-bar">
+    <div class="listen-player" id="listenPlayer">
+      <button class="listen-btn" id="listenBtn" aria-label="Écouter l'article">
+        <svg viewBox="0 0 24 24" id="listenIcon"><polygon points="6,4 20,12 6,20" /></svg>
+      </button>
+      <div class="listen-info">
+        <div class="listen-title">Écouter l'article</div>
+        <div class="listen-progress-wrap" id="listenProgressWrap">
+          <div class="listen-progress" id="listenProgress"></div>
+        </div>
+      </div>
+      <span class="listen-time" id="listenTime">0:00</span>
+      <button class="listen-speed" id="listenSpeed">1×</button>
+    </div>
+  </div>
+  <article class="post-container">
+    <div class="post-body"><p>Si vous me donnez une requête lente et une heure, le correctif est un index plus souvent que toute autre chose. Les index sont l&#8217;outil de performance le plus puissant d&#8217;une base relationnelle, et c&#8217;est aussi là que je vois l&#8217;intuition la plus confiante et la plus fausse. Les gens ajoutent un index sur chaque colonne &#8220;au cas où&#8221;, ou ils ajoutent un index multi-colonnes dans le mauvais ordre et se demandent pourquoi le planificateur l&#8217;ignore. Voici mon modèle mental de fonctionnement des index et de la manière dont je décide lesquels construire.</p>
+<p>Rien de tout cela ne compte si le schéma en dessous est un désastre, donc si ce n&#8217;est pas déjà fait, les fondations viennent d&#8217;une bonne <a href="/fr/blog/conception-bdd-normalisation/">conception et normalisation</a>. Supposons ici que le modèle est sain et que nous le rendons rapide.</p>
+<h2>Ce qu&#8217;est réellement un index</h2>
+<p>Un index est une structure de données séparée et triée qui permet à la base de trouver des lignes sans parcourir toute la table. Le choix par défaut dans la plupart des bases relationnelles est un arbre B, qui maintient les clés en ordre trié et prend en charge les recherches d&#8217;égalité et les parcours de plage en temps logarithmique. Cet ordre trié est tout l&#8217;intérêt, et il explique presque tout ce qu&#8217;un index peut et ne peut pas faire.</p>
+<p>Parce que les clés sont triées, un arbre B est excellent pour trois choses. Trouver une valeur précise, trouver une plage de valeurs, et renvoyer des lignes déjà triées pour que la base puisse sauter une étape de tri séparée. Il est inutile pour l&#8217;inverse. Une requête qui demande tout sauf une valeur, ou qui enveloppe la colonne dans une fonction que l&#8217;index ne connaît pas, ne peut pas utiliser la structure triée et retombe sur un parcours complet.</p>
+<h2>Le coût dont personne ne parle</h2>
+<p>Chaque index que vous ajoutez rend les lectures plus rapides et les écritures plus lentes. Ce n&#8217;est pas un slogan, c&#8217;est mécanique. Quand vous insérez, mettez à jour ou supprimez une ligne, la base doit mettre à jour chaque index couvrant les colonnes touchées. Une table avec huit index paie huit petites opérations de maintenance à chaque écriture. Les index prennent aussi de l&#8217;espace disque et de la mémoire, et un index gonflé qui ne tient pas en cache cesse d&#8217;être l&#8217;accélération que vous vouliez.</p>
+<p>Je n&#8217;indexe donc pas par défense. J&#8217;indexe en réponse à des preuves. Le bon nombre d&#8217;index est le plus petit ensemble qui rend vos vraies requêtes rapides, et trouver cet ensemble passe par la lecture des plans de requête plutôt que par la devinette.</p>
+<h2>Lire le plan de requête</h2>
+<p>La compétence la plus utile en performance de base de données est la lecture de la sortie EXPLAIN. Elle vous dit ce que le planificateur a l&#8217;intention de faire, et EXPLAIN ANALYZE vous dit ce qui s&#8217;est réellement passé avec des temps réels. Je le lance en permanence.</p>
+<pre><code>-- Voir le plan et les vrais chiffres d'exécution
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, placed_at
+FROM orders
+WHERE customer_id = 42
+  AND status = 'paid'
+ORDER BY placed_at DESC
+LIMIT 20;</code></pre>
+<p>Ce que je regarde, dans l&#8217;ordre. Y a-t-il un parcours séquentiel sur une grande table où j&#8217;attendais un parcours d&#8217;index ? C&#8217;est l&#8217;alarme la plus bruyante. À quel point l&#8217;estimation de lignes du planificateur est-elle éloignée du nombre réel ? Un grand écart signifie des statistiques périmées et je lance ANALYZE sur la table. Y a-t-il un tri coûteux qu&#8217;un index pourrait satisfaire directement ? La même table est-elle parcourue plus d&#8217;une fois ?</p>
+<h2>Index composites et ordre des colonnes</h2>
+<p>Les index multi-colonnes sont là où le plus de points se gagnent et se perdent. La règle que j&#8217;ai mis trop de temps à intérioriser est que l&#8217;ordre des colonnes est primordial, et il découle de la structure triée. Un index sur (customer_id, status, placed_at) est trié d&#8217;abord par customer_id, puis par status, puis par placed_at. Cet ordre lui permet de servir une requête filtrant sur customer_id seul, ou customer_id et status, ou les trois. Il ne peut pas servir efficacement une requête qui filtre uniquement sur status, parce que status n&#8217;est pas la colonne de tête.</p>
+<p>La ligne directrice que j&#8217;utilise est les colonnes d&#8217;égalité d&#8217;abord, puis la colonne de plage ou de tri en dernier. Pour la requête ci-dessus, un index sur (customer_id, status, placed_at) est proche de l&#8217;idéal. Les deux prédicats d&#8217;égalité restreignent la recherche, et parce que placed_at est la dernière colonne et déjà triée, la base peut satisfaire le ORDER BY et le LIMIT sans tri séparé. Un index, pas d&#8217;étape de tri, vingt lignes.</p>
+<pre><code>-- Colonnes d'égalité d'abord, puis la colonne de tri
+CREATE INDEX idx_orders_customer_status_time
+    ON orders (customer_id, status, placed_at DESC);</code></pre>
+<h2>Index couvrants et parcours index-only</h2>
+<p>Il y a une astuce supplémentaire. Si un index contient toutes les colonnes dont une requête a besoin, la base peut répondre à la requête depuis le seul index et ne jamais toucher la table. C&#8217;est un parcours index-only, et il peut être bien plus rapide parce qu&#8217;il évite les lectures aléatoires de retour vers le tas. J&#8217;y arrive en incluant les colonnes supplémentaires que la requête renvoie.</p>
+<pre><code>-- INCLUDE ajoute des colonnes de charge utile sans changer la clé de tri
+CREATE INDEX idx_orders_cover
+    ON orders (customer_id, status)
+    INCLUDE (placed_at, id);</code></pre>
+<p>Je ne fais pas cela partout, parce que des index plus larges coûtent plus cher à maintenir et à stocker. Mais pour une requête chaude et bien comprise qui tourne en permanence, la transformer en parcours index-only est l&#8217;un des meilleurs retours sur effort disponibles.</p>
+<h2>Les index que le planificateur refusera discrètement</h2>
+<p>Un nombre surprenant d&#8217;index restent inutilisés à cause de la façon dont la requête est écrite, pas de la façon dont l&#8217;index est construit. Les erreurs classiques que je cherche en premier.</p>
+<ul>
+<li><strong>Fonctions sur la colonne indexée.</strong> WHERE lower(email) = &#8216;x&#8217; ne peut pas utiliser un index simple sur email. Stockez la valeur normalisée, utilisez un type insensible à la casse, ou construisez un index d&#8217;expression sur lower(email).</li>
+<li><strong>Jokers en tête.</strong> LIKE &#8216;foo%&#8217; peut utiliser un arbre B, mais LIKE &#8216;%foo&#8217; ne le peut pas, parce que l&#8217;ordre trié est inutile quand le début de la chaîne est inconnu.</li>
+<li><strong>Incompatibilités de type.</strong> Comparer une colonne texte à un nombre force une conversion qui peut désactiver l&#8217;index. Faites correspondre vos types.</li>
+<li><strong>Faible sélectivité.</strong> Un index sur une colonne à deux valeurs possibles aide rarement, parce que lire l&#8217;index plus le tas est souvent plus lent qu&#8217;un simple parcours. Le planificateur le sait et le saute, à juste titre.</li>
+</ul>
+<h2>Index partiels pour données asymétriques</h2>
+<p>L&#8217;un de mes outils préférés pour les charges réelles est l&#8217;index partiel, qui ne couvre que les lignes correspondant à une condition. Si 95 pour cent de vos commandes sont terminées et que vous interrogez presque toujours la petite tranche encore en attente, n&#8217;indexer que les lignes en attente vous donne un index minuscule et rapide qui reste chaud en mémoire.</p>
+<pre><code>-- Indexer seulement les lignes que nous cherchons réellement
+CREATE INDEX idx_orders_pending
+    ON orders (placed_at)
+    WHERE status = 'pending';</code></pre>
+<p>Cela garde l&#8217;index petit, ce qui le garde rapide et peu coûteux à maintenir. Pour les tables à forte asymétrie c&#8217;est souvent la différence entre un index qui tient en cache et un qui n&#8217;y tient pas.</p>
+<h2>Comment je travaille réellement</h2>
+<p>Ma boucle est ennuyeuse et elle marche. Trouver la requête lente à partir de vraies métriques, pas d&#8217;une intuition. Lancer EXPLAIN ANALYZE et le lire attentivement. Identifier si le problème est un index manquant, un mauvais ordre de colonnes, des statistiques périmées, ou une requête écrite d&#8217;une façon qui défait l&#8217;indexation. Faire un changement. Mesurer à nouveau. Répéter jusqu&#8217;à ce que le plan soit propre.</p>
+<p>Je résiste à l&#8217;envie d&#8217;ajouter cinq index d&#8217;un coup, parce qu&#8217;alors je ne peux pas dire lequel a aidé et j&#8217;ai souscrit à un surcoût d&#8217;écriture dont je n&#8217;ai peut-être pas besoin. Un changement, une mesure. Et je révise l&#8217;ensemble des index périodiquement, parce que les charges dérivent et l&#8217;index essentiel d&#8217;hier peut devenir le poids mort d&#8217;aujourd&#8217;hui qui ne fait que ralentir les écritures. Le même soin qui va dans le schéma et le <a href="/fr/blog/methodologie-modelisation-donnees/">modèle de données</a> va dans le maintien d&#8217;index honnêtes. Mesurer, changer une chose, mesurer à nouveau. Cette discipline bat l&#8217;astuce à tous les coups.</p>
+</div>
+  </article>
+
+  <!-- Comments -->
+  <section class="comments-section" id="commentsSection">
+    <div class="comments-header">Commentaires<span id="commentCount"></span></div>
+    <div id="commentsList"></div>
+    <div class="comment-form" id="commentForm">
+      <div class="comment-form-title">Laisser un commentaire</div>
+      <div class="comment-form-row">
+        <input type="text" id="cmtName" placeholder="Nom" />
+        <input type="email" id="cmtEmail" placeholder="Courriel" />
+      </div>
+      <textarea id="cmtBody" placeholder="Commentaire"></textarea>
+      <input type="hidden" id="cmtParent" value="0" />
+      <button id="cmtSubmit">Publier</button>
+      <div class="comment-form-status" id="cmtStatus"></div>
+    </div>
+  </section>
+
+  <nav class="post-nav">
+    <a class="post-nav-link post-nav-prev" href="/fr/blog/deployer-site-statique-cloudflare-pages/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <div class="post-nav-info">
+        <span class="post-nav-label">PRÉCÉDENT</span>
+        <span class="post-nav-title">Comment déployer un site statique sur Cloudflare Pages</span>
+      </div>
+      <div class="post-nav-preview">
+        <img src="https://cms.drissi.xyz/wp-content/uploads/2026/06/blog-cloud-server-deployment-100.jpg" alt="" />
+        <div class="post-nav-preview-body">
+          <div class="post-nav-preview-title">Comment déployer un site statique sur Cloudflare Pages</div>
+          <div class="post-nav-preview-excerpt">Un guide pratique pour mettre un site statique en ligne sur Cloudflare Pages, de la connexion du dépôt jusqu&#8217;au domaine personnalisé et aux build hooks.</div>
+        </div>
+      </div>
+    </a>
+
+    <a class="post-nav-grid" href="/fr/blog/" title="Tous les articles">
+      <span></span><span></span><span></span><span></span>
+    </a>
+
+    <a class="post-nav-link post-nav-next" href="/fr/blog/scaler-bases-de-donnees-replication-sharding/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      <div class="post-nav-info">
+        <span class="post-nav-label">SUIVANT</span>
+        <span class="post-nav-title">Scaler les bases de données : replicas de lecture, sharding et partitionnement</span>
+      </div>
+      <div class="post-nav-preview">
+        <img src="https://cms.drissi.xyz/wp-content/uploads/2026/06/blog-data-center-storage-107.jpg" alt="" />
+        <div class="post-nav-preview-body">
+          <div class="post-nav-preview-title">Scaler les bases de données : replicas de lecture, sharding et partitionnement</div>
+          <div class="post-nav-preview-excerpt">La base de données est l endroit où la plupart des backends butent vraiment. Voici comment je pense les replicas de lecture, le partitionnement et le sharding, et l ordre dans lequel je les dégaine.</div>
+        </div>
+      </div>
+    </a>
+  </nav>
+
+  <nav class="toc" id="toc"></nav>
+
+  <script>
+  (function() {
+    var SLUG = 'indexation-bases-de-donnees-guide';
+    var WP_ID = 562;
+    var WP_URL = 'https://cms.drissi.xyz';
+    var I18N = {"comments":"Commentaires","noComments":"Aucun commentaire pour le moment.","beFirst":"Soyez le premier a commenter.","leave":"Laisser un commentaire","name":"Nom","email":"Courriel","comment":"Commentaire","submit":"Publier","sending":"Envoi...","success":"Commentaire envoyé ! Il sera visible après modération.","error":"Erreur. Veuillez réessayer.","views":"vues","reply":"Répondre","ago":"il y a"};
+
+    // ---- Listen (self-hosted Kokoro neural TTS — voice.khalildrissi.com) ----
+    (function() {
+      var TTS_URL = 'https://voice.khalildrissi.com/v1/audio/speech';
+      var TTS_MODEL = 'speaches-ai/Kokoro-82M-v1.0-ONNX';
+      var TTS_VOICE = 'ff_siwis';
+
+      var btn = document.getElementById('listenBtn');
+      var icon = document.getElementById('listenIcon');
+      var progress = document.getElementById('listenProgress');
+      var timeEl = document.getElementById('listenTime');
+      var speedBtn = document.getElementById('listenSpeed');
+      var titleEl = document.querySelector('.listen-title');
+
+      // Extract plain text from article
+      var textContent = '';
+      var body = document.querySelector('.post-body');
+      if (body) {
+        textContent = body.innerText || body.textContent || '';
+        textContent = textContent.replace(/\s+/g, ' ').trim();
+      }
+      if (!textContent) { document.getElementById('listenPlayer').style.display = 'none'; return; }
+
+      // Small sentence-grouped chunks so the FIRST chunk synthesizes in ~1-2s and
+      // playback starts fast; the next chunk is prefetched while one plays.
+      var maxLen = 320;
+      var chunks = [];
+      var sentences = textContent.match(/[^.!?…]+[.!?…]+(\s|$)|.+$/g) || [textContent];
+      var chunk = '';
+      for (var i = 0; i < sentences.length; i++) {
+        var s = sentences[i].trim();
+        if (!s) continue;
+        if ((chunk + ' ' + s).length > maxLen && chunk) { chunks.push(chunk); chunk = s; }
+        else { chunk = chunk ? chunk + ' ' + s : s; }
+      }
+      if (chunk) chunks.push(chunk);
+      var chunkLens = chunks.map(function(c) { return c.length; });
+      var totalLen = chunkLens.reduce(function(a, b) { return a + b; }, 0) || 1;
+
+      // Reading-time estimate (150 wpm) drives the time label.
+      var wordCount = textContent.split(/\s+/).length;
+      var totalEstimate = Math.round((wordCount / 150) * 60);
+
+      var speeds = [1, 1.25, 1.5, 1.75, 2];
+      var speedIdx = 0;
+      var playing = false, paused = false, loading = false;
+      var curIdx = 0, doneLen = 0, generation = 0;
+      var curURL = null;
+      var audio = new Audio();
+      audio.preload = 'auto';
+
+      function fmt(secs) {
+        var m = Math.floor(secs / 60);
+        var s = Math.floor(secs % 60);
+        return m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      timeEl.textContent = fmt(totalEstimate);
+
+      var playPath = '<polygon points="6,4 20,12 6,20" />';
+      var pausePath = '<rect x="5" y="4" width="4" height="16" /><rect x="13" y="4" width="4" height="16" />';
+
+      audio.addEventListener('timeupdate', function() {
+        if (!audio.duration || !isFinite(audio.duration)) return;
+        var frac = audio.currentTime / audio.duration;
+        var pct = Math.min(100, ((doneLen + chunkLens[curIdx] * frac) / totalLen) * 100);
+        progress.style.width = pct + '%';
+        timeEl.textContent = fmt(Math.max(0, totalEstimate * (1 - pct / 100)));
+      });
+
+      audio.addEventListener('ended', function() {
+        doneLen += chunkLens[curIdx];
+        curIdx++;
+        if (curIdx >= chunks.length) { stopSpeech(); return; }
+        playChunk(curIdx);
+      });
+
+      // Cache TTS blobs by chunk index so the NEXT chunk can be prefetched while
+      // the current one plays (gapless, and the first chunk is small = fast start).
+      var blobCache = {};
+      function fetchChunk(idx) {
+        if (idx < 0 || idx >= chunks.length) return null;
+        if (!blobCache[idx]) {
+          blobCache[idx] = fetch(TTS_URL, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: TTS_MODEL, voice: TTS_VOICE, input: chunks[idx], response_format: 'mp3' })
+          }).then(function(r) { if (!r.ok) throw new Error('tts ' + r.status); return r.blob(); });
+        }
+        return blobCache[idx];
+      }
+      function playChunk(idx) {
+        var gen = generation;
+        loading = true;
+        var p = fetchChunk(idx);
+        fetchChunk(idx + 1);        // prefetch the next chunk while this one plays
+        return p.then(function(blob) {
+          if (gen !== generation) return;
+          loading = false;
+          if (curURL) URL.revokeObjectURL(curURL);
+          curURL = URL.createObjectURL(blob);
+          audio.src = curURL;
+          audio.playbackRate = speeds[speedIdx];
+          titleEl.textContent = 'Lecture en cours...';
+          return audio.play();
+        }).catch(function() {
+          if (gen !== generation) return;
+          loading = false;
+          titleEl.textContent = 'Erreur audio';
+          stopSpeech();
+        });
+      }
+
+      function startSpeech() {
+        generation++;
+        playing = true; paused = false;
+        curIdx = 0; doneLen = 0;
+        icon.innerHTML = pausePath;
+        titleEl.textContent = 'Chargement...';
+        progress.style.width = '0%';
+        playChunk(0);
+      }
+
+      function stopSpeech() {
+        generation++;
+        playing = false; paused = false; loading = false;
+        audio.pause();
+        audio.removeAttribute('src');
+        if (curURL) { URL.revokeObjectURL(curURL); curURL = null; }
+        icon.innerHTML = playPath;
+        progress.style.width = '0%';
+        timeEl.textContent = fmt(totalEstimate);
+        titleEl.textContent = 'Écouter l\'article';
+      }
+
+      btn.addEventListener('click', function() {
+        if (!playing) {
+          startSpeech();
+        } else if (!paused) {
+          paused = true;
+          if (!loading) audio.pause();
+          icon.innerHTML = playPath;
+          titleEl.textContent = 'En pause';
+        } else {
+          paused = false;
+          icon.innerHTML = pausePath;
+          titleEl.textContent = 'Lecture en cours...';
+          if (!loading) audio.play();
+        }
+      });
+
+      speedBtn.addEventListener('click', function() {
+        speedIdx = (speedIdx + 1) % speeds.length;
+        speedBtn.textContent = speeds[speedIdx] + '\u00d7';
+        audio.playbackRate = speeds[speedIdx];
+      });
+
+      // Cleanup on navigate away
+      window.addEventListener('beforeunload', function() { audio.pause(); });
+    })();
+
+    // ---- TOC ----
+    var headings = document.querySelectorAll('.post-body h2');
+    var toc = document.getElementById('toc');
+    if (headings.length >= 2) {
+      headings.forEach(function(h, i) {
+        var id = 'section-' + i;
+        h.id = id;
+        var a = document.createElement('a');
+        a.className = 'toc-item';
+        a.href = '#' + id;
+        a.innerHTML = '<span class="toc-num">' + (i + 1) + '</span>'
+          + '<span class="toc-label"><span class="toc-label-inner">' + h.textContent + '</span></span>';
+        toc.appendChild(a);
+      });
+
+      // --- Label marquee for overflow ---
+      var scrollTimers = new Map();
+      var peekTimer = null;
+
+      function startScroll(inner) {
+        if (scrollTimers.has(inner)) return;
+        var label = inner.parentElement;
+        var t1 = setTimeout(function() {
+          var overflow = inner.scrollWidth / 2 - label.clientWidth;
+          if (overflow <= 5) { scrollTimers.delete(inner); return; }
+          var dur = Math.max(4, inner.scrollWidth / 2 / 25);
+          inner.style.setProperty('--scroll-dur', dur + 's');
+          var t2 = setTimeout(function() {
+            inner.classList.add('scrolling');
+            scrollTimers.set(inner, null);
+          }, 600);
+          scrollTimers.set(inner, t2);
+        }, 550);
+        scrollTimers.set(inner, t1);
+      }
+
+      function stopScroll(inner) {
+        var t = scrollTimers.get(inner);
+        if (t) clearTimeout(t);
+        scrollTimers.delete(inner);
+        inner.classList.remove('scrolling');
+      }
+
+      // Duplicate label text for seamless looping
+      toc.querySelectorAll('.toc-label-inner').forEach(function(inner) {
+        var text = inner.textContent;
+        inner.textContent = text + '   ·   ' + text + '   ·   ';
+      });
+
+      toc.querySelectorAll('.toc-item').forEach(function(item) {
+        var inner = item.querySelector('.toc-label-inner');
+        item.addEventListener('mouseenter', function() { startScroll(inner); });
+        item.addEventListener('mouseleave', function() { stopScroll(inner); });
+      });
+
+      // --- Active section tracking with peek ---
+      var items = toc.querySelectorAll('.toc-item');
+      var active = -1;
+      var tocVisible = false;
+      var activeInner = null;
+
+      function updateToc() {
+        var firstH2Top = headings[0].getBoundingClientRect().top;
+        var shouldShow = firstH2Top < window.innerHeight * 0.5;
+        if (shouldShow !== tocVisible) {
+          tocVisible = shouldShow;
+          toc.classList.toggle('visible', shouldShow);
+        }
+        if (!shouldShow) return;
+
+        var current = 0;
+        var scrollOffset = window.innerHeight * 0.35;
+        headings.forEach(function(h, i) { if (h.getBoundingClientRect().top < scrollOffset) current = i; });
+        if (current !== active) {
+          // Stop scroll & peek on previous active
+          if (activeInner) stopScroll(activeInner);
+          if (active >= 0) items[active].classList.remove('peek');
+          if (peekTimer) clearTimeout(peekTimer);
+
+          active = current;
+          items.forEach(function(item, i) { item.classList.toggle('active', i === current); });
+
+          // Peek: briefly show active label, then hide
+          var currentItem = items[current];
+          activeInner = currentItem.querySelector('.toc-label-inner');
+          currentItem.classList.add('peek');
+          startScroll(activeInner);
+
+          peekTimer = setTimeout(function() {
+            currentItem.classList.remove('peek');
+            stopScroll(activeInner);
+          }, 800);
+        }
+      }
+      window.addEventListener('scroll', updateToc, { passive: true });
+      updateToc();
+    } else {
+      toc.style.display = 'none';
+    }
+
+    // ---- Comments (WordPress REST API) ----
+    if (!WP_ID || !WP_URL) {
+      document.getElementById('commentsSection').style.display = 'none';
+      return;
+    }
+
+    var listEl = document.getElementById('commentsList');
+    var countEl = document.getElementById('commentCount');
+
+    function timeAgo(dateStr) {
+      var diff = (Date.now() - new Date(dateStr).getTime()) / 1000;
+      if (diff < 60) return I18N.ago + ' ' + Math.floor(diff) + 's';
+      if (diff < 3600) return I18N.ago + ' ' + Math.floor(diff / 60) + 'm';
+      if (diff < 86400) return I18N.ago + ' ' + Math.floor(diff / 3600) + 'h';
+      if (diff < 2592000) return I18N.ago + ' ' + Math.floor(diff / 86400) + 'd';
+      return new Date(dateStr).toLocaleDateString();
+    }
+
+    function renderComment(c, depth) {
+      var html = '<div class="comment">'
+        + '<div class="comment-head">'
+        + '<div class="comment-avatar">' + (c.author_name || '?').charAt(0).toUpperCase() + '</div>'
+        + '<span class="comment-author">' + (c.author_name || 'Anonymous') + '</span>'
+        + '<span class="comment-date">' + timeAgo(c.date) + '</span>'
+        + '</div>'
+        + '<div class="comment-body">' + c.content.rendered + '</div>';
+      if (depth < 2) {
+        html += '<div class="comment-reply">'
+          + '<button class="comment-reply-btn" data-parent="' + c.id + '">' + I18N.reply + '</button>'
+          + '</div>';
+      }
+      if (c._children && c._children.length) {
+        html += '<div class="comment-children">';
+        c._children.forEach(function(child) { html += renderComment(child, depth + 1); });
+        html += '</div>';
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function loadComments() {
+      fetch(WP_URL + '/wp-json/wp/v2/comments?post=' + WP_ID + '&per_page=100&orderby=date_gmt&order=asc')
+        .then(function(r) { return r.json(); })
+        .then(function(comments) {
+          if (!Array.isArray(comments)) { comments = []; }
+          countEl.textContent = '(' + comments.length + ')';
+          if (!comments.length) {
+            listEl.innerHTML = '<div class="comments-empty">' + I18N.noComments + ' ' + I18N.beFirst + '</div>';
+            return;
+          }
+          // Build tree
+          var map = {}, roots = [];
+          comments.forEach(function(c) { c._children = []; map[c.id] = c; });
+          comments.forEach(function(c) {
+            if (c.parent && map[c.parent]) map[c.parent]._children.push(c);
+            else roots.push(c);
+          });
+          listEl.innerHTML = roots.map(function(c) { return renderComment(c, 0); }).join('');
+          // Reply buttons
+          listEl.querySelectorAll('.comment-reply-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              document.getElementById('cmtParent').value = btn.dataset.parent;
+              document.getElementById('cmtBody').focus();
+              document.getElementById('cmtBody').placeholder = I18N.reply + '...';
+            });
+          });
+        })
+        .catch(function() {
+          listEl.innerHTML = '<div class="comments-empty">' + I18N.noComments + '</div>';
+        });
+    }
+    loadComments();
+
+    // Submit comment
+    var submitBtn = document.getElementById('cmtSubmit');
+    var statusEl = document.getElementById('cmtStatus');
+    submitBtn.addEventListener('click', function() {
+      var name = document.getElementById('cmtName').value.trim();
+      var email = document.getElementById('cmtEmail').value.trim();
+      var body = document.getElementById('cmtBody').value.trim();
+      var parent = parseInt(document.getElementById('cmtParent').value) || 0;
+      if (!name || !email || !body) { statusEl.textContent = I18N.error; statusEl.className = 'comment-form-status error'; return; }
+      submitBtn.disabled = true;
+      submitBtn.textContent = I18N.sending;
+      statusEl.textContent = '';
+      statusEl.className = 'comment-form-status';
+      fetch(WP_URL + '/wp-json/wp/v2/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ post: WP_ID, author_name: name, author_email: email, content: body, parent: parent })
+      })
+      .then(function(r) {
+        if (r.ok || r.status === 201) {
+          statusEl.textContent = I18N.success;
+          statusEl.className = 'comment-form-status success';
+          document.getElementById('cmtBody').value = '';
+          document.getElementById('cmtParent').value = '0';
+          setTimeout(loadComments, 1000);
+        } else {
+          return r.json().then(function(d) { throw new Error(d.message || 'Error'); });
+        }
+      })
+      .catch(function() {
+        statusEl.textContent = I18N.error;
+        statusEl.className = 'comment-form-status error';
+      })
+      .finally(function() {
+        submitBtn.disabled = false;
+        submitBtn.textContent = I18N.submit;
+      });
+    });
+  })();
+  </script>
+</body>
+</html>
